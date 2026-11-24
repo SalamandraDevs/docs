@@ -1,6 +1,6 @@
 ---
 title: Roadmap del servicio Gateway
-lastUpdate: 2026-11-11
+lastUpdate: 2026-11-23
 lang: es
 category: planificacion
 status: active
@@ -105,3 +105,19 @@ almacenamiento neutral al backend y claves de firma consumidos desde `@salamandr
   [CORE-012](./CORE-ROADMAP.md#funcionalidades-de-core),
   `src/application/api-keys-service/`, `src/application/config/schema.ts`,
   `src/runtime/api-keys.ts`)
+- [implementado] GATEWAY-015 Documento OpenAPI e interfaz: `GET /gateway/openapi.json` y la
+  interfaz en `/gateway/docs`, ambos en el nivel público y activados por `openApi`. El
+  documento cubre las rutas propias del gateway con los esquemas de seguridad `apiKey` y
+  `bearerAuth`; las rutas reenviadas se ocultan, ya que cada upstream publica su propio
+  documento. (refs: `src/api/plugins/openapi.ts`, `src/api/plugins/api-key.ts`,
+  `src/api/config/schema.ts`)
+- [implementado] GATEWAY-016 Documentación agregada de la API: una página de la plataforma
+  en `/docs` con un desplegable del documento del gateway y del documento de cada upstream
+  que lo habilita, republicado en `/gateway/openapi/{service}.json` tal como lo encuentran
+  los clientes en el borde: el esquema `apiKey` unido a cada operación con clave y las
+  respuestas de problema 401, 429 y 502 del gateway añadidas, ambas derivadas de
+  `upstreams[].public`. La interfaz y el documento sin procesar de auth salen de las rutas
+  públicas, y auth verifica su propio documento contra las reglas compartidas al arrancar.
+  (refs: `docs/plans/261122-aggregated-api-docs-plan.md`, `src/api/openapi/`,
+  `src/api/plugins/openapi.ts`, `src/api/plugins/api-key.ts`, `src/api/config/schema.ts`,
+  `@salamandradevs/http` `schemas/openapi.ts`)

@@ -1,6 +1,6 @@
 ---
 title: Convenciones de nombres
-lastUpdate: 2026-11-18
+lastUpdate: 2026-11-23
 lang: es
 category: arquitectura
 status: published
@@ -23,6 +23,12 @@ nuevas con el siguiente número libre; cuando una sección se retira, su ID qued
 Prefijos: `SP` principios SOLID, `DP` patrones de diseño, `GP` buenas prácticas de
 desarrollo, `CS` estilo de código, `DS` estilo de documentos, `BP` construir planes, `BS`
 construir servicios.
+
+Desviación, temporal hasta el lanzamiento público de la plataforma: los IDs se mantienen
+continuos, así que una sección nueva toma el ID retirado más bajo de su prefijo, y el
+siguiente número libre solo cuando no hay ninguno retirado. Las secciones vigentes nunca se
+renumeran. En el lanzamiento público la desviación termina y la regla anterior se aplica tal
+como está escrita.
 
 ## Ingeniería
 
@@ -88,6 +94,14 @@ El punto de entrada del proceso es `src/index.ts`.
   `:provider`).
 - **Rutas sin versión:** los endpoints a nivel de servicio quedan fuera del segmento de
   versión (`/health`, `/openapi.json`, `/docs`, `/.well-known/jwks.json`).
+- **Rutas de plataforma:** la pasarela sirve rutas a nivel de origen fuera de todo prefijo
+  de servicio: la página de documentación de la plataforma en `/docs`; los URI de tipo de
+  problema viven bajo `/problems/`.
+- **Documentos republicados:** `/gateway/openapi/{service}.json`, uno por cada servicio
+  superior que define `upstreams[].openApi`.
+- **Esquemas de seguridad OpenAPI:** `apiKey` (la cabecera `x-api-key`, propiedad de la
+  pasarela) y `bearerAuth` (el token de acceso de la plataforma); ningún servicio declara
+  `apiKey` por su cuenta.
 
 ### Registros
 
@@ -217,9 +231,10 @@ el cliente saliente que `auth` y `gateway` registran y consumen.
   (`http-execution-context`); los tipos de opción de plugin, de límite de tasa y de cursor
   viven en `plugins/types.ts`.
 - **Capa de esquemas:** `schemas/` contiene `problemDetailsSchema`, `problemResponses`,
-  `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema` y
-  `rateLimitPolicySchema`, con los tipos inferidos `ProblemDetails`, `RecordParams` y
-  `RateLimitPolicy`.
+  `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`,
+  `rateLimitPolicySchema`, `openApiDocumentSchema` y `createServiceDocumentSchema`, con los
+  tipos inferidos `ProblemDetails`, `RecordParams`, `RateLimitPolicy`, `OpenApiDocument`,
+  `OpenApiPathItem`, `OpenApiOperation` y `OpenApiSecurityRequirement`.
 - **Capa de hooks:** `hooks/` contiene los tipos de arreglo de hooks `PreHandlerHooks` y
   `OnRequestHooks` que los compositores de servicio especializan.
 - **Capa de cliente:** `client/` contiene el `makeApiRequest` saliente y sus tipos

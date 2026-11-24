@@ -1,6 +1,6 @@
 ---
 title: Naming Conventions
-lastUpdate: 2026-11-18
+lastUpdate: 2026-11-23
 category: architecture
 lang: en
 status: published
@@ -21,6 +21,11 @@ document prefix and a two-digit number (`GP-05`). An ID-bearing section uses the
 number; when a section is retired, its ID stays unused. Prefixes: `SP` SOLID principles,
 `DP` design patterns, `GP` development good practices, `CS` code style, `DS` documents
 style, `BP` build plans, `BS` build services.
+
+Deviation, temporary until the platform's public launch: IDs stay continuous, so a new
+section takes the lowest retired ID of its prefix, and the next free number only when none
+is retired. Live sections are still never renumbered. At the public launch the deviation
+ends and the rule above applies as written.
 
 ## Engineering
 
@@ -81,6 +86,13 @@ The process entry point is `src/index.ts`.
 - **Path parameters:** camelCase matching the record field (`:recordId`, `:provider`).
 - **Unversioned routes:** service-level endpoints sit outside the version segment
   (`/health`, `/openapi.json`, `/docs`, `/.well-known/jwks.json`).
+- **Platform routes:** the gateway serves origin-level routes outside every service
+  prefix: the platform documentation page at `/docs`; problem type URIs live under
+  `/problems/`.
+- **Republished documents:** `/gateway/openapi/{service}.json`, one per upstream that
+  sets `upstreams[].openApi`.
+- **OpenAPI security schemes:** `apiKey` (the `x-api-key` header, gateway-owned) and
+  `bearerAuth` (the platform access token); no service declares `apiKey` itself.
 
 ### Records
 
@@ -207,9 +219,11 @@ that `auth` and `gateway` register and consume.
   `executionContextPlugin` (`http-execution-context`); plugin option, rate-limit, and cursor
   types live in `plugins/types.ts`.
 - **Schemas layer:** `schemas/` holds `problemDetailsSchema`, `problemResponses`,
-  `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`, and
-  `rateLimitPolicySchema`, with the inferred `ProblemDetails`, `RecordParams`, and
-  `RateLimitPolicy` types.
+  `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`,
+  `rateLimitPolicySchema`, `openApiDocumentSchema`, and `createServiceDocumentSchema`,
+  with the inferred `ProblemDetails`, `RecordParams`, `RateLimitPolicy`,
+  `OpenApiDocument`, `OpenApiPathItem`, `OpenApiOperation`, and
+  `OpenApiSecurityRequirement` types.
 - **Hooks layer:** `hooks/` holds the `PreHandlerHooks` and `OnRequestHooks` hook-array
   types the service composers specialize.
 - **Client layer:** `client/` holds the outbound `makeApiRequest` and its `ApiResponse` and

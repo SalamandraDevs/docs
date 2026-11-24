@@ -1,6 +1,6 @@
 ---
 title: Gateway Service Roadmap
-lastUpdate: 2026-11-11
+lastUpdate: 2026-11-23
 lang: en
 category: planning
 status: active
@@ -89,10 +89,24 @@ from `@salamandradevs/core`.
   SHA. (refs: `Dockerfile`, `docker-compose.yml`, `docker-compose.dev.yml`,
   `.github/workflows/deploy.yml`)
 - [implemented] GATEWAY-014 Shared API key verification in core: the verifier and the key
-  format moved to `@salamandradevs/core`, so other services can verify tenant keys.
+  format moved to `@salamandradevs/core`, so platform peers can verify tenant keys.
   `ApiKeysService` now signs through `ISigningKeyProvider` in a private `sign` and verifies
   through core's `ApiKeyVerifier`, and `apiKeysConfigSchema` extends core's
   `apiKeyVerifyConfigSchema`, so `prefix` and `maxLength` come from `gateway.apiKeys`.
   (refs: `docs/plans/261111-api-key-verification-plan.md`,
   [CORE-012](./CORE-ROADMAP.md#core-features), `src/application/api-keys-service/`,
   `src/application/config/schema.ts`, `src/runtime/api-keys.ts`)
+- [implemented] GATEWAY-015 OpenAPI document and UI: `GET /gateway/openapi.json` and the UI
+  at `/gateway/docs`, both public tier and switched by `openApi`. The document covers the
+  gateway's own routes with the `apiKey` and `bearerAuth` security schemes; proxied routes
+  are hidden, since each upstream publishes its own document. (refs:
+  `src/api/plugins/openapi.ts`, `src/api/plugins/api-key.ts`, `src/api/config/schema.ts`)
+- [implemented] GATEWAY-016 Aggregated API docs: one platform page at `/docs` with a
+  dropdown of the gateway document and each opted-in upstream's document, republished at
+  `/gateway/openapi/{service}.json` as callers meet it at the edge: the `apiKey` scheme
+  joined to every keyed operation and the gateway's 401, 429, and 502 problem responses
+  added, both derived from `upstreams[].public`. Auth's UI and raw document leave the
+  public routes, and auth checks its own document against the shared rules at startup.
+  (refs: `docs/plans/261122-aggregated-api-docs-plan.md`, `src/api/openapi/`,
+  `src/api/plugins/openapi.ts`, `src/api/plugins/api-key.ts`, `src/api/config/schema.ts`,
+  `@salamandradevs/http` `schemas/openapi.ts`)
