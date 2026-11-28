@@ -1,6 +1,6 @@
 ---
 title: Gateway Service Roadmap
-lastUpdate: 2026-11-23
+lastUpdate: 2026-11-27
 lang: en
 category: planning
 status: active
@@ -101,12 +101,7 @@ from `@salamandradevs/core`.
   gateway's own routes with the `apiKey` and `bearerAuth` security schemes; proxied routes
   are hidden, since each upstream publishes its own document. (refs:
   `src/api/plugins/openapi.ts`, `src/api/plugins/api-key.ts`, `src/api/config/schema.ts`)
-- [implemented] GATEWAY-016 Aggregated API docs: one platform page at `/docs` with a
-  dropdown of the gateway document and each opted-in upstream's document, republished at
-  `/gateway/openapi/{service}.json` as callers meet it at the edge: the `apiKey` scheme
-  joined to every keyed operation and the gateway's 401, 429, and 502 problem responses
-  added, both derived from `upstreams[].public`. Auth's UI and raw document leave the
-  public routes, and auth checks its own document against the shared rules at startup.
-  (refs: `docs/plans/261122-aggregated-api-docs-plan.md`, `src/api/openapi/`,
-  `src/api/plugins/openapi.ts`, `src/api/plugins/api-key.ts`, `src/api/config/schema.ts`,
-  `@salamandradevs/http` `schemas/openapi.ts`)
+- [canceled] GATEWAY-016 Aggregated API docs: one platform page at `/docs` listing every
+  service's document. Canceled: each service keeps its own UI under its prefix, reached
+  through the gateway, and declares the `apiKey` scheme on the operations the gateway
+  forwards behind a key (BS-09). (refs: `docs/plans/261122-aggregated-api-docs-plan.md`)

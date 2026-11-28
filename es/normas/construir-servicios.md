@@ -1,6 +1,6 @@
 ---
 title: Construir servicios
-lastUpdate: 2026-11-18
+lastUpdate: 2026-11-27
 lang: es
 category: guia
 status: published
@@ -10,9 +10,9 @@ status: published
 
 Reglas de la casa para construir servicios Fastify en la plataforma de Salamandra Devs: cómo
 un servicio aplica las [Buenas prácticas de desarrollo][gp] (`GP`) generales a su capa de
-transporte, hooks de ruta, endpoints de salud, correlación de peticiones y respuestas de
-error. Estas reglas aplican a cada contribuyente, humano o agente, que trabaje en `services/`
-o en un paquete que entregue plugins de Fastify.
+transporte, hooks de ruta, endpoints de salud, correlación de peticiones, respuestas de
+error y documentos OpenAPI. Estas reglas aplican a cada contribuyente, humano o agente, que
+trabaje en `services/` o en un paquete que entregue plugins de Fastify.
 
 Cada regla nombra la práctica GP o el patrón DP que aplica. Esa práctica o patrón enuncia el
 principio de toda la plataforma; la regla BS enuncia cómo un servicio Fastify lo cumple.
@@ -313,6 +313,72 @@ Aplica: [DP-06][dp-06]; [GP-04][gp-04].
 `as`; las partes de la petición específicas de la ruta se tipan mediante una definición de
 ruta en el `types.ts` del slug.
 
+## Documentos de API
+
+Cómo el documento OpenAPI generado de un servicio describe sus rutas tal como las
+encuentra quien llama a través del gateway.
+
+### BS-09 Documentos OpenAPI
+
+`@fastify/swagger` construye el documento de un servicio a partir de las opciones de su
+plugin y de sus rutas registradas. El servicio mantiene ese documento correcto por cómo
+registra rutas y opciones, no comprobando el documento generado:
+
+- **Rutas**: cada ruta documentada cuelga de `http.apiPrefix`. `api.ts` registra
+  `apiRoutes` con el prefijo, y una ruta de plugin construye su ruta a partir de la opción
+  de prefijo. El `upstreams[].prefix` del gateway es igual al `http.apiPrefix` del
+  servicio, porque el gateway solo le reenvía ese prefijo.
+- **Esquemas de seguridad**: un servicio declara `apiKey` y `bearerAuth`
+  ([Convenciones de nombres][naming-apis]). Cada operación que el gateway reenvía tras una
+  clave lista `apiKey` en cada alternativa de `security` (`[{ apiKey: [] }]`,
+  `[{ apiKey: [], bearerAuth: [] }]`); una operación en `upstreams[].public` del gateway
+  no. El servicio documenta la clave pero nunca la comprueba; el gateway la verifica.
+- **Servers**: un servicio no establece `servers`, ni en la raíz, ni en una ruta, ni en
+  una operación; quien llama alcanza cada ruta a través del origen de la plataforma.
+- **Cabecera de tenant**: `x-tenant-id` nunca se declara en un esquema `headers` de ruta;
+  el gateway la elimina, así que el documento exigiría una cabecera que nadie puede enviar.
+- **Rutas de documentación**: las rutas del documento y de la UI están ocultas
+  (`schema: { hide: true }`), así que el documento lista solo la API. La ruta del
+  documento y de la UI (`/openapi.json`, `/docs`, `/docs/*`) son entradas `GET` de
+  `upstreams[].public` del gateway, así que la UI carga sin clave.
+
+```typescript
+// services/auth/src/api/api.ts
+await api.register(apiRoutes, {
+  prefix: options.config.http.apiPrefix
+  // ...
+});
+
+// services/auth/src/api/plugins/openapi.ts
+openapi: {
+  openapi: '3.1.0',
+  info: { title: options.config.title, version: options.config.version },
+  components: {
+    securitySchemes: {
+      apiKey: { type: 'apiKey', in: 'header', name: 'x-api-key' },
+      bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }
+    }
+  }
+}
+
+// services/auth/src/api/routes/v1/users/routes.ts
+security: [{ apiKey: [], bearerAuth: [] }],
+```
+
+```typescript
+// Evitar: una ubicación privada, y una operación con clave documentada sin la clave.
+openapi: { servers: [{ url: 'http://auth:3001' }] }
+security: [{ bearerAuth: [] }],
+```
+
+Aplica: [GP-04][gp-04]; [GP-25][gp-25].
+
+**Comprobación:** las opciones de swagger de ningún servicio establecen `servers`; cada
+operación lista `apiKey` en cada alternativa de `security` salvo que su ruta esté en
+`upstreams[].public` del gateway; cada ruta visible se registra bajo `http.apiPrefix`; ningún esquema
+`headers` de ruta nombra `x-tenant-id`; cada `upstreams[].prefix` del gateway es igual al
+`http.apiPrefix` de ese servicio.
+
 ## Referencias
 
 - Nottingham, Mark, Erik Wilde, y Sanjay Dalal.
@@ -333,3 +399,4 @@ ruta en el `types.ts` del slug.
 [gp-18]: ../arquitectura/buenas-practicas-desarrollo.md#gp-18-logs-como-flujo-de-eventos
 [gp-20]: ../arquitectura/buenas-practicas-desarrollo.md#gp-20-errores-clasificados
 [gp-25]: ../arquitectura/buenas-practicas-desarrollo.md#gp-25-seguro-por-defecto-y-mínimo-privilegio
+[naming-apis]: ./convenciones-nombres.md#apis

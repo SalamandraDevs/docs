@@ -1,6 +1,6 @@
 ---
 title: Naming Conventions
-lastUpdate: 2026-11-23
+lastUpdate: 2026-11-27
 category: architecture
 lang: en
 status: published
@@ -86,13 +86,10 @@ The process entry point is `src/index.ts`.
 - **Path parameters:** camelCase matching the record field (`:recordId`, `:provider`).
 - **Unversioned routes:** service-level endpoints sit outside the version segment
   (`/health`, `/openapi.json`, `/docs`, `/.well-known/jwks.json`).
-- **Platform routes:** the gateway serves origin-level routes outside every service
-  prefix: the platform documentation page at `/docs`; problem type URIs live under
-  `/problems/`.
-- **Republished documents:** `/gateway/openapi/{service}.json`, one per upstream that
-  sets `upstreams[].openApi`.
-- **OpenAPI security schemes:** `apiKey` (the `x-api-key` header, gateway-owned) and
-  `bearerAuth` (the platform access token); no service declares `apiKey` itself.
+- **Platform routes:** problem type URIs live at the origin under `/problems/`, outside
+  every service prefix.
+- **OpenAPI security schemes:** `apiKey` (the `x-api-key` header the gateway verifies)
+  and `bearerAuth` (the platform access token); every service declares both names.
 
 ### Records
 
@@ -220,10 +217,8 @@ that `auth` and `gateway` register and consume.
   types live in `plugins/types.ts`.
 - **Schemas layer:** `schemas/` holds `problemDetailsSchema`, `problemResponses`,
   `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`,
-  `rateLimitPolicySchema`, `openApiDocumentSchema`, and `createServiceDocumentSchema`,
-  with the inferred `ProblemDetails`, `RecordParams`, `RateLimitPolicy`,
-  `OpenApiDocument`, `OpenApiPathItem`, `OpenApiOperation`, and
-  `OpenApiSecurityRequirement` types.
+  and `rateLimitPolicySchema`, with the inferred `ProblemDetails`, `RecordParams`, and
+  `RateLimitPolicy` types.
 - **Hooks layer:** `hooks/` holds the `PreHandlerHooks` and `OnRequestHooks` hook-array
   types the service composers specialize.
 - **Client layer:** `client/` holds the outbound `makeApiRequest` and its `ApiResponse` and

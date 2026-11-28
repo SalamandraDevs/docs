@@ -1,6 +1,6 @@
 ---
 title: Build Services
-lastUpdate: 2026-11-14
+lastUpdate: 2026-11-27
 lang: en
 category: guide
 status: published
@@ -10,9 +10,9 @@ status: published
 
 House rules for building Fastify services on the Salamandra Devs platform: how a service
 applies the general [Development Good Practices][gp] (`GP`) to its transport layer, route
-hooks, health endpoints, request correlation, and error responses. These rules apply to
-every contributor, human or agent, working in `services/` or in a package that ships
-Fastify plugins.
+hooks, health endpoints, request correlation, error responses, and OpenAPI documents. These
+rules apply to every contributor, human or agent, working in `services/` or in a package
+that ships Fastify plugins.
 
 Each rule names the GP practice or DP pattern it applies. That practice or pattern states
 the platform-wide principle; the BS rule states how a Fastify service meets it. When the
@@ -306,6 +306,71 @@ Applies: [DP-06][dp-06]; [GP-04][gp-04].
 **Check:** no hook or controller asserts `request.params`, `body`, or `query` with `as`;
 route-specific request parts are typed through a route def in the slug's `types.ts`.
 
+## API documents
+
+How a service's generated OpenAPI document describes its routes as callers meet them
+through the gateway.
+
+### BS-09 OpenAPI documents
+
+`@fastify/swagger` builds a service's document from its plugin options and its registered
+routes. The service keeps that document right by how it registers routes and options, not
+by checking the generated document:
+
+- **Paths**: every documented route sits under `http.apiPrefix`. `api.ts` registers
+  `apiRoutes` with the prefix, and a plugin route builds its path from the prefix option.
+  The gateway's `upstreams[].prefix` equals the service's `http.apiPrefix`, because the
+  gateway forwards only that prefix to it.
+- **Security schemes**: a service declares `apiKey` and `bearerAuth`
+  ([Naming Conventions][naming-apis]). Every operation the gateway forwards behind a key
+  lists `apiKey` in each `security` alternative (`[{ apiKey: [] }]`,
+  `[{ apiKey: [], bearerAuth: [] }]`); an operation in the gateway's `upstreams[].public`
+  does not. The service documents the key but never checks it; the gateway verifies it.
+- **Servers**: a service sets no `servers`, at the root, on a path, or on an operation;
+  callers reach every path through the platform origin.
+- **Tenant header**: `x-tenant-id` is never declared in a route `headers` schema; the
+  gateway strips it, so the document would require a header no caller can send.
+- **Docs routes**: the document and UI routes are hidden (`schema: { hide: true }`), so the
+  document lists only the API. The document and UI paths (`/openapi.json`, `/docs`,
+  `/docs/*`) are `GET` entries of the gateway's `upstreams[].public`, so the UI loads
+  without a key.
+
+```typescript
+// services/auth/src/api/api.ts
+await api.register(apiRoutes, {
+  prefix: options.config.http.apiPrefix
+  // ...
+});
+
+// services/auth/src/api/plugins/openapi.ts
+openapi: {
+  openapi: '3.1.0',
+  info: { title: options.config.title, version: options.config.version },
+  components: {
+    securitySchemes: {
+      apiKey: { type: 'apiKey', in: 'header', name: 'x-api-key' },
+      bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }
+    }
+  }
+}
+
+// services/auth/src/api/routes/v1/users/routes.ts
+security: [{ apiKey: [], bearerAuth: [] }],
+```
+
+```typescript
+// Avoid: a private location, and a keyed operation documented without the key.
+openapi: { servers: [{ url: 'http://auth:3001' }] }
+security: [{ bearerAuth: [] }],
+```
+
+Applies: [GP-04][gp-04]; [GP-25][gp-25].
+
+**Check:** no service's swagger options set `servers`; every operation lists `apiKey` in
+each `security` alternative unless its route is in the gateway's `upstreams[].public`;
+every visible route is registered under `http.apiPrefix`; no route `headers` schema names
+`x-tenant-id`; each gateway `upstreams[].prefix` equals that upstream's `http.apiPrefix`.
+
 ## References
 
 - Nottingham, Mark, Erik Wilde, and Sanjay Dalal.
@@ -326,3 +391,4 @@ route-specific request parts are typed through a route def in the slug's `types.
 [gp-18]: ../architecture/development-good-practices.md#gp-18-logs-as-an-event-stream
 [gp-20]: ../architecture/development-good-practices.md#gp-20-classified-errors
 [gp-25]: ../architecture/development-good-practices.md#gp-25-secure-by-default-and-least-privilege
+[naming-apis]: ./naming-conventions.md#apis
