@@ -19,7 +19,8 @@ principio de toda la plataforma; la regla BS enuncia cómo un servicio Fastify l
 Cuando ambos parezcan discrepar, la práctica o el patrón gana y la regla BS se corrige.
 
 BS-05 a BS-08 eran CS-09 a CS-12 en [Estilo de código](./estilo-codigo.md) hasta el
-2026-11-13; los IDs CS están retirados y nunca se reutilizan.
+2026-11-13. CS-09 nombra ahora otra regla, así que una cita de CS-09 a CS-12 hecha antes
+del 2026-11-23 significa BS-05 a BS-08.
 
 Cada sección de regla lleva un ID estable (`BS-NN`) para su citación; los IDs siguen
 [IDs de documento](./convenciones-nombres.md#ids-de-documento). Cada sección termina con una
@@ -32,50 +33,52 @@ su archivo fuente; los contraejemplos se marcan con `Evitar` y son hipotéticos.
 ### BS-01 Valores seguros de transporte por defecto
 
 Los servicios HTTP habilitan headers de seguridad, CORS explícito, límites de tasa y
-atributos de cookie seguros. Cada ruta debe declarar su nivel de límite de tasa, y el
-servicio se niega a arrancar cuando una ruta no declara ninguno, de modo que una ruta nueva
-nunca queda sin límite por accidente; una ruta queda sin límite solo cuando declara
-explícitamente el nivel exento. Los niveles cuentan por la identidad más estrecha conocida en
-cada punto: el gateway mide el tráfico anónimo por IP del cliente (rutas públicas y peticiones
-cuya API key falló) y el tráfico con clave por el tenant que nombra su API key; cada servicio
-detrás del gateway mide el tráfico público por IP del cliente, el subject autenticado una vez
-verificado un token, y la cuenta nombrada en la petición en las rutas de credenciales. Los
-valores de los niveles provienen de la configuración, nunca de números literales en el
-código. Detrás de un proxy, el servicio confía solo en las direcciones del proxy, de modo que
-los límites cuentan clientes reales. El plugin de límite de tasa compartido de
-`@salamandradevs/http` impone la guarda del nivel base en cada servicio detrás del gateway; el
-propio plugin de API key del gateway impone su nivel base, que también admite el hook de API
-key.
+atributos de cookie seguros. Cada ruta declara su nivel de acceso, que lleva su nivel de
+límite de tasa; una ruta que no declara ninguno toma el nivel más restrictivo del servicio,
+de modo que una ruta nueva nunca queda sin límite por accidente; una ruta queda sin límite
+solo cuando declara explícitamente el nivel exento. Los niveles cuentan por la identidad más
+estrecha conocida en cada punto: el gateway mide el tráfico anónimo por IP del cliente
+(rutas públicas y peticiones cuya API key falló) y el tráfico con clave por el tenant que
+nombra su API key; cada servicio detrás del gateway mide el tráfico público por IP del
+cliente, el subject autenticado una vez verificado un token, y la cuenta nombrada en la
+petición en las rutas de credenciales. Los valores de los niveles provienen de la
+configuración, nunca de números literales en el código. Detrás de un proxy, el servicio
+confía solo en las direcciones del proxy, de modo que los límites cuentan clientes reales.
+Cada servicio registra el plugin de acceso compartido de `@salamandradevs/http` con sus
+propios niveles: los del gateway, `keyed` (el valor por defecto), `public` y `exempt`, y los
+de auth, `tenant` (el valor por defecto, que además resuelve el tenant que afirma el
+gateway), `public` y `exempt`. Cada ruta declara su nivel en `config.access`, y el plugin
+añade los hooks de nivel correspondientes, de modo que ninguna ruta los lista a mano
+([GP-06][gp-06]).
 
 ```typescript
 // services/auth/src/api/routes/v1/session/routes.ts
-onRequest: tenantHooks(fastify),
+config: { access: 'tenant' },
 preHandler: accountRateLimitHooks(fastify, 'username'),
 
 // services/auth/src/api/routes/health/routes.ts
-config: { tenant: false },
-onRequest: exemptRateLimitHooks(fastify),
+config: { access: 'exempt' },
 ```
 
-Una ruta sin nivel detiene el arranque con un `CONFIG_ERROR` clasificado ([GP-08][gp-08]), y
-un límite excedido responde con un 429 clasificado con un header `retry-after`
-([BS-04][bs-04]). La cookie de refresco lleva el prefijo `__Host-` con `secure`, `httpOnly` y
-`sameSite`.
+Un nivel de acceso desconocido detiene el arranque con un `CONFIG_ERROR` clasificado
+([GP-08][gp-08]), y un límite excedido responde con un 429 clasificado con un header
+`retry-after` ([BS-04][bs-04]). La cookie de refresco lleva el prefijo `__Host-` con
+`secure`, `httpOnly` y `sameSite`.
 
 ```typescript
-// Evitar: una ruta sin nivel, un límite fijado en el código, y un proxy en el que se confía
-// para cualquier llamador.
-fastify.get('/', { preHandler: protectionHooks(fastify) }, readCurrentSession);
+// Evitar: un nivel listado a mano, un límite fijado en el código, y un proxy en el que se
+// confía para cualquier llamador.
+fastify.get('/', { onRequest: [fastify.publicRateLimit] }, readCurrentSession);
 config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
 Fastify({ trustProxy: true });
 ```
 
 Aplica: [GP-25][gp-25]; [GP-10][gp-10]; [GP-14][gp-14].
 
-**Comprobación:** cada ruta declara exactamente un nivel base (público o exento), impuesto al
-arrancar; en el gateway cada ruta con clave declara el hook de API key como su nivel base, y
-cada ruta de servicio con alcance de tenant declara el hook de tenant, negándose a arrancar en
-caso contrario; ninguna ruta declara valores de límite en el código; las rutas de
+**Comprobación:** cada ruta declara `config.access`, y sus hooks de nivel salen del plugin
+de acceso compartido; una declaración ausente toma el nivel más restrictivo del servicio
+(`keyed` en el gateway, `tenant` en auth) y una desconocida detiene el arranque; ninguna
+ruta lista hooks de nivel a mano ni declara valores de límite en el código; las rutas de
 credenciales añaden un límite por cuenta; `trustProxy` nunca es `true`.
 
 ## Operaciones
@@ -128,20 +131,27 @@ options.executionCtx.run(executionContext, done);
 
 ```typescript
 // Evitar: una llamada a otro servicio de la plataforma que descarta el id de correlación.
-await fetch(`${profilesUrl}/v1/persons/${recordId}`);
+await fetch(`${authUrl}/auth/v1/users/${recordId}`);
 ```
 
-Una llamada a otro servicio de la plataforma reenvía el id a través del cliente compartido
-`makeApiRequest` de `@salamandradevs/http`. La opción `executionCtx` se omite por defecto, de
-modo que una llamada a un tercero nunca lleva el id de la plataforma; una llamada a un par de
-la plataforma pasa el proveedor de contexto de ejecución del servicio, cuyo id de petición
-enlazado se envía como `x-request-id`.
+Las llamadas salientes pasan por el cliente compartido `makeApiRequest` de
+`@salamandradevs/http`, y que el id se reenvíe o no depende de a quién se llama:
+
+- **Par de la plataforma** (otro servicio de la plataforma): pasar el proveedor de contexto
+  de ejecución del servicio como la opción `executionCtx`; el id de petición enlazado al
+  contexto de ejecución actual se envía como `x-request-id`.
+- **Tercero** (un proveedor OAuth o cualquier otra API externa): omitir `executionCtx`, que
+  es el valor por defecto, de modo que el id de la plataforma nunca sale de la plataforma.
 
 ```typescript
-// Preferir: reenviar el id de correlación a un par de la plataforma.
-await makeApiRequest(profilesUrl, `/v1/persons/${recordId}`, { method: 'GET' }, {
-  executionCtx
-});
+// Preferir: reenviar el id de correlación a un par de la plataforma y ramificar sobre el
+// resultado.
+const result: ApiResponse<UserView> = await makeApiRequest(
+  authUrl,
+  `/auth/v1/users/${recordId}`,
+  { method: 'GET' },
+  { executionCtx, responseSchema: userViewSchema }
+);
 ```
 
 Aplica: [GP-18][gp-18]; [DP-09][dp-09].
@@ -191,6 +201,25 @@ responsabilidad ([DP-06][dp-06]).
   tasa/tenant/seguridad y hooks de autorización comunes. No exporte funciones helper sueltas
   desde los módulos de hooks compartidos ni las pase directamente como hooks de ciclo de vida
   de Fastify.
+- Un plugin llama a `fastify.addHook` para un hook del ciclo de vida de la petición solo en
+  tres casos; cualquier otro hook de petición es una decoración que las rutas componen:
+  - **Preparación de rutas**: hooks `onRoute` que actúan sobre la definición de cada ruta,
+    como el plugin de acceso compartido, que añade los hooks de nivel de una ruta a partir
+    de su `config.access`. Prefiera construir a partir de una declaración antes que
+    comprobar lo que lista una ruta ([GP-06][gp-06]).
+  - **Invariantes de toda petición**: comportamiento que ninguna ruta puede omitir, como el
+    contexto de ejecución base y la serialización del cursor de registros.
+  - **Rutas de un plugin de terceros**: rutas que no aceptan una lista de hooks, como los
+    recursos de la interfaz OpenAPI que sirve `@fastify/static`; el hook va en su ámbito.
+- Una ruta declara `config.access` y nunca lista a mano los hooks de nivel (`verifyApiKey`,
+  `tenantRateLimit`, `resolveTenant`, `publicRateLimit`, `exemptRateLimit`); los añade el
+  plugin de acceso. Las rutas del documento y de la interfaz OpenAPI, registradas antes del
+  plugin de acceso, son la excepción y declaran ellas mismas su nivel público.
+- Todo hook avisa a Fastify en cada camino: devuelve una promesa, o recibe `done` y lo
+  llama. Un hook síncrono que no hace ninguna de las dos deja la petición pendiente cuando
+  la comprobación pasa, porque Fastify espera un aviso que nunca llega. Use `done` solo
+  cuando el hook deba continuar la cadena dentro de `executionCtx.run`, como hace
+  `bindExecutionContext`; en otro caso devuelva una promesa.
 - Use `api/routes/v1/hooks/` como la fuente preferida para la composición de hooks compartidos
   de v1. Estos archivos deberían componer los hooks decorados de Fastify en arreglos ordenados
   para las políticas de ruta compartidas.
@@ -198,6 +227,10 @@ responsabilidad ([DP-06][dp-06]).
   decoración de plugin, como `fastify.rateLimitHook(policy)`. Cada llamada crea una nueva
   instancia del hook, que es como una política configurada obtiene su propio estado por ruta.
   Los parámetros configuran el hook decorado; nunca lo reemplazan por una función suelta.
+- Declare un hook de ciclo de vida decorado en el aumento de `FastifyInstance` con el tipo
+  de manejador de hook de Fastify para su ciclo de vida (`onRequestHookHandler`,
+  `preHandlerHookHandler`). Un guard que solo lee la petición conserva
+  `(request: FastifyRequest) => Promise<void>`. La regla de fondo es [CS-09][cs-09].
 
 ```ts
 // api/routes/v1/hooks/authenticate.ts
@@ -224,7 +257,9 @@ Aplica: [DP-06][dp-06]; [GP-02][gp-02].
 
 **Comprobación:** ningún módulo de hooks compartidos exporta una función suelta que una ruta
 pase directamente como hook de ciclo de vida; los compositores en `api/routes/v1/hooks/`
-devuelven arreglos de decoraciones `fastify.*`.
+devuelven arreglos de decoraciones `fastify.*`; cada llamada a `addHook` del ciclo de vida
+de la petición cae en uno de los tres casos; todo hook devuelve una promesa o llama a `done`
+en cada camino.
 
 ### BS-06 Hooks locales de ruta
 
@@ -324,6 +359,12 @@ encuentra quien llama a través del gateway.
 plugin y de sus rutas registradas. El servicio mantiene ese documento correcto por cómo
 registra rutas y opciones, no comprobando el documento generado:
 
+- **Claves solo de documentación**: `operationId`, `tags`, `summary`, `description`,
+  `security`, `deprecated`, `hide` y `externalDocs` en el `schema` de una ruta solo las lee
+  `@fastify/swagger`; Fastify las ignora en runtime. Describen la ruta a quien la llama y no
+  imponen nada; los hooks de ruta ([BS-05](#bs-05-hooks-compartidos)) controlan el acceso.
+  `body`, `querystring`, `params`, `headers` y `response` son las únicas claves con las que
+  Fastify valida o serializa.
 - **Rutas**: cada ruta documentada cuelga de `http.apiPrefix`. `api.ts` registra
   `apiRoutes` con el prefijo, y una ruta de plugin construye su ruta a partir de la opción
   de prefijo. El `upstreams[].prefix` del gateway es igual al `http.apiPrefix` del
@@ -386,12 +427,14 @@ operación lista `apiKey` en cada alternativa de `security` salvo que su ruta es
   2023.
 
 [bs-04]: #bs-04-respuestas-de-problema
+[cs-09]: ./estilo-codigo.md#cs-09-tipos-publicados-de-librería
 [dp-06]: ../arquitectura/patrones-diseno.md#dp-06-chain-of-responsibility
 [dp-09]: ../arquitectura/patrones-diseno.md#dp-09-ambient-context
 [gp]: ../arquitectura/buenas-practicas-desarrollo.md
 [gp-02]: ../arquitectura/buenas-practicas-desarrollo.md#gp-02-estructura-de-servicio-en-capas
 [gp-03]: ../arquitectura/buenas-practicas-desarrollo.md#gp-03-contratos-cableado-en-la-raíz-de-composición-y-backends-configurados
 [gp-04]: ../arquitectura/buenas-practicas-desarrollo.md#gp-04-esquemas-como-única-fuente-de-verdad
+[gp-06]: ../arquitectura/buenas-practicas-desarrollo.md#gp-06-declaraciones-en-lugar-de-comprobaciones-de-código
 [gp-08]: ../arquitectura/buenas-practicas-desarrollo.md#gp-08-configuración-validada-fallo-rápido
 [gp-10]: ../arquitectura/buenas-practicas-desarrollo.md#gp-10-la-configuración-varía-por-despliegue-no-por-build
 [gp-14]: ../arquitectura/buenas-practicas-desarrollo.md#gp-14-procesos-sin-estado

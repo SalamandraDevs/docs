@@ -1,6 +1,6 @@
 ---
 title: Construir planes
-lastUpdate: 2026-11-18
+lastUpdate: 2026-11-23
 lang: es
 category: guia
 status: published
@@ -76,22 +76,28 @@ tiene encabezado.
 
 ### BP-03 Citar las reglas de arquitectura y de la casa
 
-Un plan cita cada regla de arquitectura y de la casa en la que se apoya, para que quien revisa
+Un plan cita las reglas de arquitectura y de la casa que aplica, para que quien revisa
 pueda comprobar cada afirmación contra su fuente sin adivinar qué regla se refiere, y cada
-citación es un enlace que abre la regla.
+citación es un enlace que abre la regla. Una citación pertenece a un elemento (un
+problema, una decisión, un paso o un criterio de aceptación) solo cuando comprobar el
+elemento contra la regla le dice a quien revisa si el elemento es correcto: el elemento
+hace lo que la regla exige, se aparta de ella en una línea `Deviation:`, o, en
+`### What's the Problem`, nombra código actual que la incumple. Cuando la regla termina
+con una línea **Comprobación:**, esa comprobación es la prueba. Una regla relacionada con
+el elemento solo por el tema no se cita.
 
 - **Primera citación**: el ID y el título de la regla, exactamente como se lee su encabezado
   de sección, escrito como un enlace de estilo referencia cuya etiqueta es el ID en
   minúsculas:
-  `[GP-03 Contratos, cableado en la raíz de composición y backends configurados][gp-03]`.
+  `[GP-03 Contracts, composition-root wiring, and configured backends][gp-03]`.
 - **Citas posteriores**: solo el ID, como un enlace de atajo: `[GP-03]`. Las etiquetas
   coinciden sin importar el caso, así que resuelve a la misma definición. Nunca escriba un ID
   sin su enlace.
 - **Definiciones**: cada etiqueta se define una vez, en un bloque al final del plan, ordenado
   por etiqueta. Las definiciones no se renderizan, así que su posición no le importa a quien
   lee; mantenerlas juntas significa que mover o editar texto nunca rompe un enlace.
-- **Rutas**: relativas al archivo del plan, así que comienzan con `../es/`:
-  `[gp-03]: ../es/arquitectura/buenas-practicas-desarrollo.md#gp-03-...`.
+- **Rutas**: relativas al archivo del plan, así que comienzan con `../en/`:
+  `[gp-03]: ../en/architecture/development-good-practices.md#gp-03-...`.
 - **Reglas sin un ID**: cítelas por documento y nombre de sección, con una etiqueta de estilo
   referencia hecha del nombre del documento y el ancla de la sección:
   `[Convenciones de nombres, Estructura de servicios][naming-service-structure]`. Las citas
@@ -112,21 +118,21 @@ Un plan que cita una regla dos veces y otra una vez:
 ### What's the Problem
 
 - Los proveedores leen una config global a nivel de módulo; esto rompe
-  [GP-03 Contratos, cableado en la raíz de composición y backends configurados][gp-03].
+  [GP-03 Contracts, composition-root wiring, and configured backends][gp-03].
 
 ## Goal
 
 ### Decisions
 
 1. **Los senders se construyen en la raíz de composición**: `bootstrapMessaging` los crea.
-   - Reglas: [GP-03]; [DP-08 Composition Root][dp-08].
+   - Rules: [GP-03]; [DP-08 Composition Root][dp-08].
 
 ## Follow-ups
 
 - ...
 
-[dp-08]: ../es/arquitectura/patrones-diseno.md#dp-08-composition-root
-[gp-03]: ../es/arquitectura/buenas-practicas-desarrollo.md#gp-03-contratos-cableado-en-la-raíz-de-composición-y-backends-configurados
+[dp-08]: ../en/architecture/design-patterns.md#dp-08-composition-root
+[gp-03]: ../en/architecture/development-good-practices.md#gp-03-contracts-composition-root-wiring-and-configured-backends
 ```
 
 Dónde se requieren citaciones:
@@ -148,6 +154,12 @@ contexto en el que aterriza; para un cambio a código existente, cómo funciona 
 relacionado. Un plan puede cubrir ambos, como un cambio a un servicio seguido de su extracción
 a un paquete nuevo; entonces describa cada parte como abajo.
 
+- Recorra el flujo o algoritmo que el trabajo cambia tal como funciona hoy: una parte por
+  elemento, en el orden en que se ejecuta, y cada elemento dice qué hace esa parte y qué le
+  entrega a la siguiente. Un lector debe poder seguir el flujo del primer elemento al último
+  sin abrir el código. Un hecho que solo necesita una decisión o un paso, como el
+  comportamiento de una biblioteca, va en el elemento de la parte a la que pertenece, no en
+  una lista aparte.
 - Enuncie hechos verificados leyendo el código, la configuración y los archivos de despliegue,
   no suposiciones.
 - Referencie el código por ruta y símbolo: `services/auth/src/infra/keys/factory.ts`,
@@ -201,7 +213,7 @@ Una violación de regla con su evidencia:
 ```markdown
 - Los proveedores leen un `localConfig` global a nivel de módulo
   (`legacy/emailservice/src/providers/smtp.ts:11`); esto rompe
-  [GP-03 Contratos, cableado en la raíz de composición y backends configurados][gp-03].
+  [GP-03 Contracts, composition-root wiring, and configured backends][gp-03].
 ```
 
 ### BP-05 Objetivo y decisiones
@@ -223,7 +235,7 @@ aprueba o las cambia:
 
   ```markdown
   1. **Los contratos viven en el paquete de transporte**: decisión y razón.
-     - Rules: [SP-05 Principio de inversión de dependencias (DIP)][sp-05]; [GP-02];
+     - Rules: [SP-05 Dependency Inversion Principle (DIP)][sp-05]; [GP-02];
        [DP-02 Adapter][dp-02].
   ```
 
@@ -233,21 +245,23 @@ aprueba o las cambia:
   dé la razón, y lístela de nuevo bajo Follow-ups para su aprobación. Nunca rompa una regla en
   silencio.
 - Numere las decisiones una vez y nunca las renumere; las secciones posteriores las citan como
-  "decisión 3".
+  "decision 3".
 
 ### BP-06 Detalles de implementación
 
 La sección que un agente ejecutor sigue paso a paso. Contiene dos subsecciones fijas, luego
 las etapas:
 
-1. `### Rules for the executing agent`: qué documentos leer, qué archivos existentes reflejar,
-   los límites de dependencia entre capas, qué comandos del proyecto ejecutar, cómo tratar el
-   código legacy, y cuándo detenerse y preguntar.
+1. `### Rules for the executing agent`: los documentos que leer que las instrucciones del
+   agente (`CLAUDE.md`) no cargan ni activan ya, como un plan relacionado o una guía de un
+   proveedor; qué archivos existentes reflejar, los límites de dependencia entre capas, qué
+   comandos del proyecto ejecutar, cómo tratar el código legacy, y cuándo detenerse y
+   preguntar.
 2. `### Interface layout`: cada interfaz pública que el trabajo añade o altera, en todas las
    etapas (endpoints HTTP, comandos de CLI, eventos, exports de librería, claves de
    configuración, variables de entorno), con su nombre o ruta, entradas, salidas y errores.
    Las rutas HTTP siguen [Convenciones de nombres, APIs][naming-apis]. Cuando el trabajo no
-   cambia ninguna interfaz pública, decláralo en una línea.
+   cambia ninguna interfaz pública, declárelo en una línea.
 3. Una o más etapas (`### Stage 1: senders inside auth`), cada una con pasos ordenados
    numerados desde 1 (`#### Step 1: dependencies`). Un plan con una etapa igual la nombra.
 
@@ -297,13 +311,14 @@ ejemplo.
 Condiciones que quien revisa o un agente puede comprobar para dar el trabajo por terminado.
 Cada una es concreta: un comando, un comportamiento observable o un número medible.
 
-- **Validation**: los comandos de formato, lint, comprobación de tipos o compilación, y build
-  del proyecto que deben pasar, más las comprobaciones del repositorio tomadas de la línea
-  **Check:** de cada práctica GP que el plan aplica, acotadas a los archivos, manifiestos y
-  paquetes que el trabajo añade o cambia; por ejemplo, ningún archivo de la capa de transporte
-  importa del almacenamiento, para [GP-02 Estructura de servicio en capas][gp-02]. Una
-  comprobación que ya falla por razones anteriores al trabajo no es un criterio de aceptación;
-  lístela bajo Follow-ups como una brecha ([BP-09]).
+- **Validation**: los comandos de formato, lint, comprobación de tipos o compilación, y
+  build del proyecto que deben pasar, más las comprobaciones del repositorio tomadas de la
+  línea **Comprobación:** de cada práctica GP que el plan aplica, acotadas a los archivos,
+  manifiestos y paquetes que el trabajo añade o cambia; por ejemplo, ningún archivo de la
+  capa de transporte importa del almacenamiento, para
+  [GP-02 Estructura de servicio en capas][gp-02]. Una comprobación que ya falla por razones
+  anteriores al trabajo no es un criterio de aceptación; lístela bajo Follow-ups como una
+  brecha ([BP-09]).
 - **Verification**: comportamiento en runtime a confirmar, como que el servicio se niega a
   arrancar con un error de configuración clasificado cuando una variable requerida no está
   definida ([GP-08]), o que un endpoint devuelve una respuesta de error dada.
@@ -312,7 +327,7 @@ Cada una es concreta: un comando, un comportamiento observable o un número medi
   ellos (por ejemplo, el límite de tasa de un endpoint,
   [BS-01 Valores seguros de transporte por defecto][bs-01]). Refiérase a los límites de
   proveedor enunciados en Current Status en lugar de repetirlos. Cuando ninguno aplica,
-  decláralo en una línea.
+  declárelo en una línea.
 - **Tests**: solo cuando el humano los pidió explícitamente. Entonces nombre las pruebas, la
   costura de contrato que ejercitan, y el comando que las ejecuta
   ([GP-24 Pruebas en las costuras de contrato][gp-24]). Si no, escriba una línea que declare
@@ -334,7 +349,7 @@ Lo que el agente considera pendiente para que el humano revise, decida o program
   entradas de roadmap (y, para un repositorio fuera del alcance listado en
   [Reglas del roadmap](../roadmap/README.md), la extensión de ese alcance), enlaces de índice
   en la documentación, e instrucciones de agente. Cuando ningún registro cubre el build nuevo,
-  como un nombre de paquete, decláralo como una pregunta abierta.
+  como un nombre de paquete, declárelo como una pregunta abierta.
 - Preguntas abiertas que el plan no pudo resolver, y valores que el agente no conoce (hosts,
   regiones, direcciones de sender).
 - Desviaciones de reglas de arquitectura o de la casa que necesitan aprobación ([BP-05]), cada
@@ -356,7 +371,7 @@ casa y corrige lo que no cumple:
   `### What's the Problem`, y cada citación sigue [BP-03], apunta a una regla que existe, y
   dice lo que el plan afirma.
 - Cada etiqueta tiene exactamente una definición en el bloque de cierre, cada definición se
-  usa, y cada ruta comienza con `../es/`.
+  usa, y cada ruta comienza con `../en/`.
 - El documento sigue la [Guía de estilo de documentos](./guia-estilo-documentos.md), en
   particular [DS-01]; [DS-02 Redacción][ds-02]; y
   [DS-04 Frontmatter para archivos docs/][ds-04].
@@ -422,8 +437,8 @@ El resultado que entrega este plan y su límite.
 
 ## Follow-ups
 
-[xx-nn]: ../es/{arquitectura|normas}/{documento}.md#xx-nn-título
-[yy-nn]: ../es/{arquitectura|normas}/{documento}.md#yy-nn-título
+[xx-nn]: ../en/{architecture|house}/{document}.md#xx-nn-title
+[yy-nn]: ../en/{architecture|house}/{document}.md#yy-nn-title
 ```
 
 [bp-03]: #bp-03-citar-las-reglas-de-arquitectura-y-de-la-casa

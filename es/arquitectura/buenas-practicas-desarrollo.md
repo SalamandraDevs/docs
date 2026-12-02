@@ -1,6 +1,6 @@
 ---
 title: Buenas prácticas de desarrollo
-lastUpdate: 2026-11-18
+lastUpdate: 2026-11-30
 lang: es
 category: arquitectura
 status: published
@@ -22,9 +22,11 @@ servicios Fastify aplican estas prácticas (seguridad de transporte, endpoints d
 correlación de peticiones, respuestas de problema) vive en la guía de la casa
 [Construir servicios](../normas/construir-servicios.md) (`BS`).
 
-IDs retirados, nunca reutilizados: GP-06 fusionado en GP-05, GP-11 en GP-03 y GP-22 en
-GP-25; las reglas de servicio de GP-16, GP-19 y GP-23 se trasladaron a BS-02, BS-03 y BS-01,
-y las prácticas que las respaldan son parte de GP-15, GP-18 y GP-25.
+IDs retirados, nunca reutilizados: GP-11 fusionado en GP-03 y GP-22 en GP-25; las reglas de
+servicio de GP-16, GP-19 y GP-23 se trasladaron a BS-02, BS-03 y BS-01, y las prácticas que
+las respaldan son parte de GP-15, GP-18 y GP-25. GP-06 se fusionó en GP-05 y se reutilizó el
+2026-11-30 para Declaraciones en lugar de comprobaciones de código, según la desviación
+temporal de IDs de documento.
 
 ## Terminología usada en esta guía
 
@@ -234,6 +236,55 @@ Relacionado: GP-12, GP-21.
 **Comprobación:** `pnpm-lock.yaml` está versionado y las instalaciones usan
 `--frozen-lockfile`; `node-version`, `FROM node:` y `engines` coinciden; las herramientas de
 CI llevan versiones explícitas.
+
+### GP-06 Declaraciones en lugar de comprobaciones de código
+
+Un comportamiento requerido se construye a partir de una declaración, no se verifica con
+código que inspecciona otro código. Un componente declara lo que necesita como datos (el
+nivel de acceso de una ruta, las opciones de un plugin, un campo de configuración), un
+esquema valida esos datos, y un único lugar los convierte en el comportamiento. Se
+desaconseja el código que comprueba si otro código fue escrito, como contar los hooks que
+lista una ruta o comparar identidades de funciones al arrancar: queda acoplado a cómo está
+escrito el código comprobado, necesita casos especiales para lo que no puede ver, y aun así
+deja pasar una lista incorrecta pero contable. Lo que una declaración no puede expresar
+queda para una norma de la casa y la revisión.
+
+```typescript
+// http/src/plugins/access.ts
+fastify.addHook('onRoute', (routeOptions: RouteOptions): void => {
+  const parsed: z.ZodSafeParseResult<string> = routeAccessSchema.safeParse(
+    routeOptions.config?.access
+  );
+
+  if (!parsed.success) {
+    throw new CustomError({ name: 'CONFIG_ERROR', message: '...', cause: parsed.error });
+  }
+
+  routeOptions.onRequest = [
+    ...options.levels[parsed.data],
+    ...[routeOptions.onRequest ?? []].flat()
+  ];
+});
+```
+
+```typescript
+// Evitar: un guard que cuenta los hooks escritos en cada ruta y falla si no cuadran.
+const tiers: number = onRequest.filter(
+  (hook: unknown): boolean => hook === publicRateLimit || hook === exemptRateLimit
+).length;
+
+if (tiers !== 1) {
+  throw new CustomError({ name: 'CONFIG_ERROR', message: 'Route needs one tier' });
+}
+```
+
+Relacionado: GP-04, GP-08, GP-25;
+[BS-05](../normas/construir-servicios.md#bs-05-hooks-compartidos).
+
+**Comprobación:** ningún código de arranque o de ejecución inspecciona opciones de ruta,
+listas de hooks o identidades de funciones para confirmar que otro código declaró algo; el
+comportamiento requerido sale de una declaración validada por un esquema con un valor por
+defecto restrictivo.
 
 ### GP-07 Salvaguardas de la cadena de suministro
 
@@ -536,7 +587,7 @@ const base: FastifyInstance = Fastify({
 logger: { level: 'info', file: '/app/logs/auth.log' }
 
 // Evitar: una llamada a otro servicio de la plataforma que descarta el id de correlación.
-await fetch(`${profilesUrl}/v1/persons/${recordId}`);
+await fetch(`${authUrl}/auth/v1/users/${recordId}`);
 ```
 
 Relacionado: GP-20; [DP-09](./patrones-diseno.md#dp-09-ambient-context);
@@ -655,24 +706,27 @@ consumidor de mensajes, un token, una cookie, un contenedor, una política de ac
 en su estado más restrictivo, y mientras se ejecuta tiene solo los permisos que su trabajo
 necesita, de modo que un componente comprometido no puede escalar ni destruir datos. Aflojar
 cualquiera de los dos es una declaración explícita y nombrada en el código o la
-configuración, y cuando falta una declaración requerida el componente se niega a arrancar o a
-construirse en lugar de recaer en abierto. Un estado seguro que hay que recordar se pierde la
+configuración. Una declaración ausente toma el valor más restrictivo, y una inválida la
+rechaza su esquema al arrancar
+([GP-06](#gp-06-declaraciones-en-lugar-de-comprobaciones-de-código)), de modo que el
+componente nunca recae en abierto. Un estado seguro que hay que recordar se pierde la
 primera vez que alguien lo olvida.
 
 ```typescript
-// http/src/plugins/security.ts
+// http/src/plugins/access.ts
 fastify.addHook('onRoute', (routeOptions: RouteOptions): void => {
-  const onRequest: unknown[] = [routeOptions.onRequest ?? []].flat();
-  const tiers: number = onRequest.filter(
-    (hook: unknown): boolean => hook === publicRateLimit || hook === exemptRateLimit
-  ).length;
+  const parsed: z.ZodSafeParseResult<string> = routeAccessSchema.safeParse(
+    routeOptions.config?.access
+  );
 
-  if (tiers !== 1 || routeOptions.config?.rateLimit !== undefined) {
-    throw new CustomError({
-      name: 'CONFIG_ERROR',
-      message: `Route ${String(routeOptions.method)} ${url} needs one rate-limit tier`
-    });
+  if (!parsed.success) {
+    throw new CustomError({ name: 'CONFIG_ERROR', message: '...', cause: parsed.error });
   }
+
+  routeOptions.onRequest = [
+    ...options.levels[parsed.data],
+    ...[routeOptions.onRequest ?? []].flat()
+  ];
 });
 ```
 
@@ -681,7 +735,8 @@ fastify.addHook('onRoute', (routeOptions: RouteOptions): void => {
 USER nodeuser
 ```
 
-Una ruta nueva no puede arrancar sin límite, y el nivel exento es la única salida, revisable.
+Una ruta que no declara nada queda con clave y con límite, y el nivel exento es la única
+salida, revisable.
 
 ```typescript
 // Evitar: un componente que queda abierto a menos que alguien recuerde cerrarlo.
@@ -695,7 +750,7 @@ path "transit/keys/*" {
 }
 ```
 
-Relacionado: GP-08, GP-09, GP-20;
+Relacionado: GP-06, GP-08, GP-09, GP-20;
 [BS-01](../normas/construir-servicios.md#bs-01-valores-seguros-de-transporte-por-defecto).
 
 **Comprobación:** cada relajación de un valor por defecto de seguridad o exposición es una
@@ -731,9 +786,9 @@ Se aceptan dos desviaciones deliberadas de la Twelve-Factor App:
 - **VII Port binding**: Fastify escucha en `http.host` y `http.port`; sin práctica aparte.
 - **IX Disposability**: GP-15. **X Dev/prod parity**: GP-21. **XI Logs**: GP-18.
 - **XII Admin processes**: GP-17.
-- **Más allá de los factores**: capas y contratos (GP-02, GP-03), esquemas (GP-04), errores
-  clasificados (GP-20), cadena de suministro (GP-07), pruebas (GP-24) y valores por defecto
-  seguros (GP-25).
+- **Más allá de los factores**: capas y contratos (GP-02, GP-03), esquemas (GP-04),
+  declaraciones (GP-06), errores clasificados (GP-20), cadena de suministro (GP-07), pruebas
+  (GP-24) y valores por defecto seguros (GP-25).
 
 ## Referencias
 

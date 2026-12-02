@@ -201,8 +201,9 @@ Established forms (full words remain valid under [Abbreviations](#abbreviations)
   `IKeysProvider`, the providers (`jose/jose-keys-provider.ts`,
   `openbao/openbao-keys-provider.ts`, `jwks/jwks-verification-key-provider.ts`), and
   `createKeysProvider`.
-- **Tokens layer:** `tokens/` holds `IAccessTokenVerifier`, `AccessTokenVerifier`, and
-  `accessTokenClaimsSchema`.
+- **Tokens layer:** `tokens/` holds the signed credentials and their verifiers:
+  `IAccessTokenVerifier`, `AccessTokenVerifier`, and `accessTokenClaimsSchema` for access
+  tokens; `IApiKeyVerifier`, `ApiKeyVerifier`, and `apiKeyPayloadSchema` for API keys.
 
 ### HTTP library (`@salamandradevs/http`)
 

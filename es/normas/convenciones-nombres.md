@@ -212,8 +212,10 @@ Formas establecidas (las palabras completas siguen siendo válidas bajo
   `IKeysProvider`, los proveedores (`jose/jose-keys-provider.ts`,
   `openbao/openbao-keys-provider.ts`, `jwks/jwks-verification-key-provider.ts`) y
   `createKeysProvider`.
-- **Capa de tokens:** `tokens/` contiene `IAccessTokenVerifier`, `AccessTokenVerifier` y
-  `accessTokenClaimsSchema`.
+- **Capa de tokens:** `tokens/` contiene las credenciales firmadas y sus verificadores:
+  `IAccessTokenVerifier`, `AccessTokenVerifier` y `accessTokenClaimsSchema` para los
+  tokens de acceso; `IApiKeyVerifier`, `ApiKeyVerifier` y `apiKeyPayloadSchema` para las API
+  keys.
 
 ### Librería HTTP (`@salamandradevs/http`)
 

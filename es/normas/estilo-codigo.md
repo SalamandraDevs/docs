@@ -1,6 +1,6 @@
 ---
 title: Estilo de código
-lastUpdate: 2026-11-18
+lastUpdate: 2026-11-30
 lang: es
 category: guia
 status: published
@@ -15,8 +15,12 @@ servicios Fastify componen los hooks de ruta vive en
 [Construir servicios](./construir-servicios.md#hooks-de-ruta).
 
 Cada sección de regla lleva un ID estable (`CS-NN`) para su citación; los IDs siguen
-[IDs de documento](./convenciones-nombres.md#ids-de-documento). CS-09 a CS-12 están
-retiradas: se trasladaron a BS-05 a BS-08.
+[IDs de documento](./convenciones-nombres.md#ids-de-documento). CS-09 a CS-12 se
+trasladaron a BS-05 a BS-08 el 2026-11-13; CS-11 y CS-12 están retiradas. CS-09 se
+reutilizó el 2026-11-23 para
+[Tipos publicados de librería](#cs-09-tipos-publicados-de-librería), y CS-10 el
+2026-11-30 para
+[Valores por defecto de política explícitos](#cs-10-valores-por-defecto-de-política-explícitos).
 
 ## TypeScript
 
@@ -283,4 +287,86 @@ async revokeAllForSubject(subject: string): Promise<number> {
 async deleteBySubject(subject: string): Promise<number> {
   return this.sessionRecordsHandler.deleteBySubject(subject);
 }
+```
+
+### CS-09 Tipos publicados de librería
+
+- Tipe un valor con el tipo que exporta su librería, como `FastifyReplyFromHooks` de
+  `@fastify/reply-from`, el `onRequestHookHandler` de Fastify o el
+  `z.ZodSafeParseResult<T>` de Zod. No reconstruya un tipo de librería a partir de las
+  firmas de la librería (`Parameters`, `ReturnType` o un acceso indexado sobre un símbolo
+  de la librería): un tipo reconstruido oculta qué contrato quiere decir el código, y su
+  forma cambia en silencio cuando cambian las firmas de la librería.
+- Derive un tipo de una firma de librería solo cuando la librería no exporta ninguno, e
+  indíquelo en un comentario de una línea sobre el tipo.
+- Esta regla apunta a los tipos reconstruidos a partir de las firmas de una librería; una
+  firma de función corta escrita para declarar el contrato exacto del que depende el código,
+  como `done: (error?: Error) => void`, no es un tipo reconstruido y se mantiene tal como
+  está escrita.
+
+```ts
+// Evitar
+type FromOptions = NonNullable<Parameters<FastifyReply['from']>[1]>;
+const onUpstreamError: NonNullable<FromOptions['onError']> = (reply, error) => {
+  // ...
+};
+
+// Preferir
+import type { FastifyReplyFromHooks } from '@fastify/reply-from';
+
+const onUpstreamError: NonNullable<FastifyReplyFromHooks['onError']> = (reply, error) => {
+  // ...
+};
+```
+
+- Importe los tipos con una declaración `import type` de nivel superior
+  ([CS-01](#cs-01-importaciones)), nunca con un tipo `import('module').Symbol` en línea.
+  Dentro de un bloque `declare module`, los nombres propios del módulo aumentado se
+  resuelven sin importación, como `FastifyRequest` dentro de `declare module 'fastify'`. La
+  configuración de ESLint compartida por cada paquete rechaza los tipos importados en línea
+  (`no-restricted-syntax` sobre `TSImportType`).
+
+```ts
+// Evitar
+declare module 'fastify' {
+  interface FastifyInstance {
+    tenantRateLimit: import('@salamandradevs/http').RateLimitHook;
+    requireDefaultTenant: (request: import('fastify').FastifyRequest) => void;
+  }
+}
+
+// Preferir
+import type { RateLimitHook } from '@salamandradevs/http';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    tenantRateLimit: RateLimitHook;
+    requireDefaultTenant: (request: FastifyRequest) => Promise<void>;
+  }
+}
+```
+
+### CS-10 Valores por defecto de política explícitos
+
+- Cuando el valor por defecto de una opción conlleva una decisión de política (acceso,
+  exposición, seguridad o un comportamiento que un revisor debe confirmar), escriba el valor
+  en la declaración aunque coincida con el valor por defecto. El valor por defecto queda
+  como red de seguridad para una declaración olvidada; el valor explícito deja constancia
+  de que alguien lo decidió.
+- Omita los valores por defecto que no conllevan ninguna decisión, como las opciones de
+  formato o de conveniencia, para que las declaraciones sigan siendo cortas.
+- Nada comprueba que el valor explícito se haya escrito
+  ([GP-06](../arquitectura/buenas-practicas-desarrollo.md#gp-06-declaraciones-en-lugar-de-comprobaciones-de-código));
+  es una convención de revisión.
+
+```ts
+// Evitar: con clave solo porque el valor por defecto es con clave; no se ve que se decidió.
+fastify.post('/', { preHandler: adminProtectionHooks(fastify), schema }, issueApiKey);
+
+// Preferir
+fastify.post(
+  '/',
+  { config: { access: 'keyed' }, preHandler: adminProtectionHooks(fastify), schema },
+  issueApiKey
+);
 ```

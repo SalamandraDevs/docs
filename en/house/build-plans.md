@@ -1,6 +1,6 @@
 ---
 title: Build Plans
-lastUpdate: 2026-11-13
+lastUpdate: 2026-11-23
 lang: en
 category: guide
 status: published
@@ -74,9 +74,14 @@ file, after the Follow-ups content. It is not a section and has no heading.
 
 ### BP-03 Citing architecture and house rules
 
-A plan cites every architecture and house rule it relies on, so a reviewer can check each
+A plan cites the architecture and house rules it applies, so a reviewer can check each
 claim against its source without guessing which rule is meant, and every citation is a
-link that opens the rule.
+link that opens the rule. A citation belongs to an item (a problem, a decision, a step, or
+an acceptance criterion) only when checking the item against the rule tells the reviewer
+whether the item is right: the item does what the rule requires, departs from it on a
+`Deviation:` line, or, in `### What's the Problem`, names current code that breaks it.
+When the rule ends with a **Check:** line, that check is the test. A rule related to the
+item only by topic is not cited.
 
 - **First citation**: the rule's ID and title, exactly as its section heading reads,
   written as a reference-style link whose label is the ID in lowercase:
@@ -145,6 +150,11 @@ it lands in; for a change to existing code, how the related topic works. A plan 
 both, such as a change to a service followed by its extraction into a new package; then
 describe each part as below.
 
+- Walk through the flow or algorithm the work changes as it runs today: one part per
+  item, in the order it runs, each item saying what that part does and what it hands to
+  the next. A reader must be able to follow the flow from the first item to the last
+  without opening the code. A fact that only a decision or a step needs, such as a
+  library's behavior, goes in the item of the part it belongs to, not in a separate list.
 - State facts verified by reading the code, configuration, and deployment files, not
   assumptions.
 - Reference code by path and symbol: `services/auth/src/infra/keys/factory.ts`,
@@ -235,9 +245,10 @@ of the plan approves or changes them:
 The section an executing agent follows step by step. It holds two fixed subsections, then
 the stages:
 
-1. `### Rules for the executing agent`: which documents to read, which existing files to
-   mirror, dependency boundaries between layers, which project commands to run, how to
-   treat legacy code, and when to stop and ask.
+1. `### Rules for the executing agent`: documents to read that the agent instructions
+   (`CLAUDE.md`) do not already load or trigger, such as a related plan or a vendor
+   guide; which existing files to mirror, dependency boundaries between layers, which
+   project commands to run, how to treat legacy code, and when to stop and ask.
 2. `### Interface layout`: each public interface the work adds or alters, across all
    stages (HTTP endpoints, CLI commands, events, library exports, configuration keys,
    environment variables), with its name or path, inputs, outputs, and errors. HTTP paths

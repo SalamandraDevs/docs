@@ -18,8 +18,9 @@ Each rule names the GP practice or DP pattern it applies. That practice or patte
 the platform-wide principle; the BS rule states how a Fastify service meets it. When the
 two seem to disagree, the practice or pattern wins and the BS rule is corrected.
 
-BS-05 to BS-08 were CS-09 to CS-12 in [Code Style](./code-style.md) until 2026-11-13; the
-CS IDs are retired and never reused.
+BS-05 to BS-08 were CS-09 to CS-12 in [Code Style](./code-style.md) until 2026-11-13. CS-09
+now names another rule, so a citation of CS-09 to CS-12 made before 2026-11-23 means BS-05
+to BS-08.
 
 Each rule section carries a stable ID (`BS-NN`) for citation; IDs follow
 [Document IDs](./naming-conventions.md#document-ids). Every section ends with a
@@ -32,49 +33,49 @@ are marked `Avoid` and are hypothetical.
 ### BS-01 Secure transport defaults
 
 HTTP services enable security headers, explicit CORS, rate limits, and secure cookie
-attributes. Every route must declare its rate-limit tier, and the service refuses to start
-when a route declares none, so a new route is never unlimited by accident; a route is
-unlimited only when it explicitly declares the exempt tier. Tiers count by the narrowest
-identity known at each point: the gateway meters anonymous traffic by client IP (public
-routes and requests whose API key failed) and keyed traffic by the tenant its API key
-names; each service behind the gateway meters public traffic by client IP, the
-authenticated subject once a token is verified, and the account named in the request on
-credential routes. Tier values come from configuration, never literal numbers in code.
-Behind a proxy, the service trusts only the proxy's addresses, so limits count real
-clients. The shared rate-limit plugin from `@salamandradevs/http` enforces the base-tier
-guard in each service behind the gateway; the gateway's own API key plugin enforces its
-base tier, which also admits the API key hook.
+attributes. Every route declares its access level, which carries its rate-limit tier; a
+route that declares none takes the service's most restrictive level, so a new route is never
+unlimited by accident; a route is unlimited only when it explicitly declares the exempt
+level. Tiers count by the narrowest identity known at each point: the gateway meters
+anonymous traffic by client IP (public routes and requests whose API key failed) and keyed
+traffic by the tenant its API key names; each service behind the gateway meters public
+traffic by client IP, the authenticated subject once a token is verified, and the account
+named in the request on credential routes. Tier values come from configuration, never
+literal numbers in code. Behind a proxy, the service trusts only the proxy's addresses, so
+limits count real clients. Each service registers the shared access plugin from
+`@salamandradevs/http` with its own levels: the gateway's `keyed` (the default), `public`,
+and `exempt`, and auth's `tenant` (the default, which also resolves the gateway-asserted
+tenant), `public`, and `exempt`. Each route declares its level in `config.access`, and the
+plugin adds the matching tier hooks, so no route lists them by hand ([GP-06][gp-06]).
 
 ```typescript
 // services/auth/src/api/routes/v1/session/routes.ts
-onRequest: tenantHooks(fastify),
+config: { access: 'tenant' },
 preHandler: accountRateLimitHooks(fastify, 'username'),
 
 // services/auth/src/api/routes/health/routes.ts
-config: { tenant: false },
-onRequest: exemptRateLimitHooks(fastify),
+config: { access: 'exempt' },
 ```
 
-A route without a tier stops startup with a classified `CONFIG_ERROR` ([GP-08][gp-08]),
+An unknown access level stops startup with a classified `CONFIG_ERROR` ([GP-08][gp-08]),
 and an exceeded limit answers a classified 429 with a `retry-after` header
 ([BS-04][bs-04]). The refresh cookie is `__Host-` prefixed with `secure`, `httpOnly`, and
 `sameSite`.
 
 ```typescript
-// Avoid: a route with no tier, a limit fixed in code, and a proxy trusted for any
-// caller.
-fastify.get('/', { preHandler: protectionHooks(fastify) }, readCurrentSession);
+// Avoid: a tier listed by hand, a limit fixed in code, and a proxy trusted for any caller.
+fastify.get('/', { onRequest: [fastify.publicRateLimit] }, readCurrentSession);
 config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
 Fastify({ trustProxy: true });
 ```
 
 Applies: [GP-25][gp-25]; [GP-10][gp-10]; [GP-14][gp-14].
 
-**Check:** every route declares exactly one base tier (public or exempt), enforced at
-startup; at the gateway every keyed route declares the API key hook as its base tier, and
-every tenant-scoped service route declares the tenant hook, each refusing to start
-otherwise; no route declares limit values in code; credential routes add a per-account
-limit; `trustProxy` is never `true`.
+**Check:** every route declares `config.access`, and its tier hooks come from the shared
+access plugin; a missing declaration takes the service's most restrictive level (`keyed` at
+the gateway, `tenant` in auth) and an unknown one stops startup; no route lists tier hooks
+by hand or declares limit values in code; credential routes add a per-account limit;
+`trustProxy` is never `true`.
 
 ## Operations
 
@@ -125,27 +126,33 @@ options.executionCtx.run(executionContext, done);
 ```
 
 ```typescript
-// Avoid: a call to another platform service that drops the correlation id.
-await fetch(`${profilesUrl}/v1/persons/${recordId}`);
+// Avoid: a call to a platform peer that drops the correlation id.
+await fetch(`${authUrl}/auth/v1/users/${recordId}`);
 ```
 
-A call to another platform service forwards the id through the shared client
-`makeApiRequest` from `@salamandradevs/http`. The `executionCtx` option is omitted by
-default, so a third-party call never carries the platform's id; a platform peer call
-passes the service's execution context provider, whose bound request id is sent as
-`x-request-id`.
+Outbound calls go through the shared client `makeApiRequest` from `@salamandradevs/http`,
+and whether the id is forwarded depends on who is called:
+
+- **Platform peer** (another platform service): pass the service's execution context
+  provider as the `executionCtx` option; the request id bound to the current execution
+  context is sent as `x-request-id`.
+- **Third party** (an OAuth provider or any other external API): omit `executionCtx`,
+  which is the default, so the platform's id never leaves the platform.
 
 ```typescript
-// Prefer: forward the correlation id to a platform peer.
-await makeApiRequest(profilesUrl, `/v1/persons/${recordId}`, { method: 'GET' }, {
-  executionCtx
-});
+// Prefer: forward the correlation id to a platform peer and branch on the result.
+const result: ApiResponse<UserView> = await makeApiRequest(
+  authUrl,
+  `/auth/v1/users/${recordId}`,
+  { method: 'GET' },
+  { executionCtx, responseSchema: userViewSchema }
+);
 ```
 
 Applies: [GP-18][gp-18]; [DP-09][dp-09].
 
 **Check:** the Fastify instance sets `requestIdHeader: 'x-request-id'`, and outbound calls
-to other platform services forward `x-request-id`.
+to platform peers forward `x-request-id`.
 
 ### BS-04 Problem responses
 
@@ -187,6 +194,25 @@ The hook arrays are chains of responsibility ([DP-06][dp-06]).
   This includes authentication, execution-context binding, rate/tenant/security hooks, and
   common authorization hooks. Do not export free-floating helper functions from shared hook
   modules and pass them directly as Fastify lifecycle hooks.
+- A plugin calls `fastify.addHook` for a request lifecycle hook only in three cases; every
+  other request hook is a decoration that routes compose:
+  - **Route setup**: `onRoute` hooks that act on each route definition, such as the
+    shared access plugin, which adds a route's tier hooks from its `config.access`.
+    Prefer building from a declaration over checking what a route lists
+    ([GP-06][gp-06]).
+  - **Invariants for every request**: behavior no route may omit, such as the baseline
+    execution context and record cursor serialization.
+  - **Routes owned by a third-party plugin**: routes that take no hook list, such as the
+    OpenAPI UI assets that `@fastify/static` serves; the hook goes on their scope.
+- A route declares `config.access` and never lists tier hooks (`verifyApiKey`,
+  `tenantRateLimit`, `resolveTenant`, `publicRateLimit`, `exemptRateLimit`) by hand; the
+  access plugin adds them. The OpenAPI document and UI routes, registered before the access
+  plugin, are the exception and declare their public tier themselves.
+- Every hook signals Fastify on every path: it returns a promise, or it takes `done` and
+  calls it. A sync hook that does neither leaves the request pending once it passes,
+  because Fastify waits for a signal that never comes. Use `done` only when the hook must
+  continue the chain inside `executionCtx.run`, as `bindExecutionContext` does; otherwise
+  return a promise.
 - Use `api/routes/v1/hooks/` as the preferred source for shared v1 hook composition. These
   files should compose decorated Fastify hooks into ordered arrays for shared route
   policies.
@@ -194,6 +220,10 @@ The hook arrays are chains of responsibility ([DP-06][dp-06]).
   such as `fastify.rateLimitHook(policy)`. Each call creates a new hook instance, which is
   how a configured policy gets its own state per route. The parameters configure the
   decorated hook; they never replace it with a free-floating function.
+- Declare a decorated lifecycle hook in the `FastifyInstance` augmentation with Fastify's
+  hook handler type for its lifecycle (`onRequestHookHandler`, `preHandlerHookHandler`). A
+  guard that only reads the request keeps `(request: FastifyRequest) => Promise<void>`. The
+  rule behind it is [CS-09][cs-09].
 
 ```ts
 // api/routes/v1/hooks/authenticate.ts
@@ -220,7 +250,8 @@ Applies: [DP-06][dp-06]; [GP-02][gp-02].
 
 **Check:** no shared hook module exports a free function that a route passes directly as a
 lifecycle hook; composers in `api/routes/v1/hooks/` return arrays of `fastify.*`
-decorations.
+decorations; every request-lifecycle `addHook` call falls in one of the three cases; every
+hook returns a promise or calls `done` on every path.
 
 ### BS-06 Route-local hooks
 
@@ -317,6 +348,12 @@ through the gateway.
 routes. The service keeps that document right by how it registers routes and options, not
 by checking the generated document:
 
+- **Docs-only keys**: `operationId`, `tags`, `summary`, `description`, `security`,
+  `deprecated`, `hide`, and `externalDocs` in a route `schema` are read only by
+  `@fastify/swagger`; Fastify ignores them at runtime. They describe the route to callers
+  and enforce nothing; route hooks ([BS-05](#bs-05-shared-hooks)) enforce access. `body`,
+  `querystring`, `params`, `headers`, and `response` are the only keys Fastify validates or
+  serializes with.
 - **Paths**: every documented route sits under `http.apiPrefix`. `api.ts` registers
   `apiRoutes` with the prefix, and a plugin route builds its path from the prefix option.
   The gateway's `upstreams[].prefix` equals the service's `http.apiPrefix`, because the
@@ -378,12 +415,14 @@ every visible route is registered under `http.apiPrefix`; no route `headers` sch
   2023.
 
 [bs-04]: #bs-04-problem-responses
+[cs-09]: ./code-style.md#cs-09-published-library-types
 [dp-06]: ../architecture/design-patterns.md#dp-06-chain-of-responsibility
 [dp-09]: ../architecture/design-patterns.md#dp-09-ambient-context
 [gp]: ../architecture/development-good-practices.md
 [gp-02]: ../architecture/development-good-practices.md#gp-02-layered-service-structure
 [gp-03]: ../architecture/development-good-practices.md#gp-03-contracts-composition-root-wiring-and-configured-backends
 [gp-04]: ../architecture/development-good-practices.md#gp-04-schemas-as-the-single-source-of-truth
+[gp-06]: ../architecture/development-good-practices.md#gp-06-declarations-over-code-checks
 [gp-08]: ../architecture/development-good-practices.md#gp-08-validated-configuration-fail-fast
 [gp-10]: ../architecture/development-good-practices.md#gp-10-configuration-varies-per-deployment-not-per-build
 [gp-14]: ../architecture/development-good-practices.md#gp-14-stateless-processes

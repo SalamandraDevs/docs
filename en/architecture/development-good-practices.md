@@ -1,6 +1,6 @@
 ---
 title: Development Good Practices
-lastUpdate: 2026-11-18
+lastUpdate: 2026-11-30
 lang: en
 category: architecture
 status: published
@@ -21,9 +21,10 @@ this guide. How Fastify services apply these practices (transport security, heal
 endpoints, request correlation, problem responses) lives in the house
 [Build Services](../house/build-services.md) guide (`BS`).
 
-Retired IDs, never reused: GP-06 merged into GP-05, GP-11 into GP-03, and GP-22 into
-GP-25; the service rules of GP-16, GP-19, and GP-23 moved to BS-02, BS-03, and BS-01, and
-the practices behind them are part of GP-15, GP-18, and GP-25.
+Retired IDs, never reused: GP-11 merged into GP-03, and GP-22 into GP-25; the service rules
+of GP-16, GP-19, and GP-23 moved to BS-02, BS-03, and BS-01, and the practices behind them
+are part of GP-15, GP-18, and GP-25. GP-06 merged into GP-05 and was reused on 2026-11-30
+for Declarations over code checks, under the temporary ID deviation in Document IDs.
 
 ## Terminology used in this guide
 
@@ -223,6 +224,53 @@ Related: GP-12, GP-21.
 
 **Check:** `pnpm-lock.yaml` is tracked and installs use `--frozen-lockfile`;
 `node-version`, `FROM node:`, and `engines` agree; CI tools carry explicit versions.
+
+### GP-06 Declarations over code checks
+
+A required behavior is built from a declaration, not verified by code that inspects other
+code. A component states what it needs as data (a route's access level, a plugin's
+options, a configuration field), a schema validates that data, and one place turns it into
+the behavior. Code that checks whether other code was written, such as counting the hooks
+a route lists or comparing function identities at startup, is discouraged: it is coupled
+to how the checked code is written, needs special cases for what it cannot see, and still
+lets a wrong but countable list through. What a declaration cannot express is left to a
+house rule and review.
+
+```typescript
+// http/src/plugins/access.ts
+fastify.addHook('onRoute', (routeOptions: RouteOptions): void => {
+  const parsed: z.ZodSafeParseResult<string> = routeAccessSchema.safeParse(
+    routeOptions.config?.access
+  );
+
+  if (!parsed.success) {
+    throw new CustomError({ name: 'CONFIG_ERROR', message: '...', cause: parsed.error });
+  }
+
+  routeOptions.onRequest = [
+    ...options.levels[parsed.data],
+    ...[routeOptions.onRequest ?? []].flat()
+  ];
+});
+```
+
+```typescript
+// Avoid: a guard that counts the hooks each route wrote and fails when the count is off.
+const tiers: number = onRequest.filter(
+  (hook: unknown): boolean => hook === publicRateLimit || hook === exemptRateLimit
+).length;
+
+if (tiers !== 1) {
+  throw new CustomError({ name: 'CONFIG_ERROR', message: 'Route needs one tier' });
+}
+```
+
+Related: GP-04, GP-08, GP-25;
+[BS-05](../house/build-services.md#bs-05-shared-hooks).
+
+**Check:** no startup or runtime code inspects route options, hook lists, or function
+identities to confirm that other code declared something; required behavior comes from a
+schema-validated declaration with a restrictive default.
 
 ### GP-07 Supply-chain safeguards
 
@@ -496,7 +544,7 @@ Related: GP-15.
 Services write structured logs to stdout and leave routing and storage to the environment,
 with the level configurable per deployment. Every log line carries the correlation id of
 the unit of work it belongs to (a request, a job, a message); the id is accepted from the
-caller when present and forwarded on every call to another platform service. Files inside
+caller when present and forwarded on every call to a platform peer. Files inside
 containers are lost with the container and are invisible to log collectors, and log lines
 without a correlation id cannot be traced to one failure across lines or services.
 
@@ -516,15 +564,15 @@ const base: FastifyInstance = Fastify({
 // Avoid: logs written to a file inside the container.
 logger: { level: 'info', file: '/app/logs/auth.log' }
 
-// Avoid: a call to another platform service that drops the correlation id.
-await fetch(`${profilesUrl}/v1/persons/${recordId}`);
+// Avoid: a call to a platform peer that drops the correlation id.
+await fetch(`${authUrl}/auth/v1/users/${recordId}`);
 ```
 
 Related: GP-20; [DP-09](./design-patterns.md#dp-09-ambient-context);
 [BS-03](../house/build-services.md#bs-03-request-correlation).
 
 **Check:** no code writes log files; every logging variable is passed by every deployment
-manifest; outbound calls to other platform services forward the correlation id.
+manifest; outbound calls to platform peers forward the correlation id.
 
 ### GP-20 Classified errors
 
@@ -631,27 +679,29 @@ the same contracts the composition root injects.
 ### GP-25 Secure by default and least privilege
 
 Every new component that exposes or grants something (an HTTP route, a CLI command, a
-message consumer, a token, a cookie, a container, an access policy) is created in its
-most restrictive state, and while it runs it holds only the permissions its work needs, so
-a compromised component cannot escalate or destroy data. Loosening either is an explicit,
-named declaration in code or configuration, and when a required declaration is missing
-the component refuses to start or build instead of falling back to open. A safe state that
-must be remembered is lost the first time someone forgets it.
+message consumer, a token, a cookie, a container, an access policy) is created in its most
+restrictive state, and while it runs it holds only the permissions its work needs, so a
+compromised component cannot escalate or destroy data. Loosening either is an explicit,
+named declaration in code or configuration. A missing declaration takes the most restrictive
+value, and an invalid one is rejected by its schema at startup
+([GP-06](#gp-06-declarations-over-code-checks)), so the component never falls back to open.
+A safe state that must be remembered is lost the first time someone forgets it.
 
 ```typescript
-// http/src/plugins/security.ts
+// http/src/plugins/access.ts
 fastify.addHook('onRoute', (routeOptions: RouteOptions): void => {
-  const onRequest: unknown[] = [routeOptions.onRequest ?? []].flat();
-  const tiers: number = onRequest.filter(
-    (hook: unknown): boolean => hook === publicRateLimit || hook === exemptRateLimit
-  ).length;
+  const parsed: z.ZodSafeParseResult<string> = routeAccessSchema.safeParse(
+    routeOptions.config?.access
+  );
 
-  if (tiers !== 1 || routeOptions.config?.rateLimit !== undefined) {
-    throw new CustomError({
-      name: 'CONFIG_ERROR',
-      message: `Route ${String(routeOptions.method)} ${url} needs one rate-limit tier`
-    });
+  if (!parsed.success) {
+    throw new CustomError({ name: 'CONFIG_ERROR', message: '...', cause: parsed.error });
   }
+
+  routeOptions.onRequest = [
+    ...options.levels[parsed.data],
+    ...[routeOptions.onRequest ?? []].flat()
+  ];
 });
 ```
 
@@ -660,7 +710,8 @@ fastify.addHook('onRoute', (routeOptions: RouteOptions): void => {
 USER nodeuser
 ```
 
-A new route cannot start unlimited, and the exempt tier is the only, reviewable way out.
+A route that declares nothing is keyed and limited, and the exempt level is the only,
+reviewable way out.
 
 ```typescript
 // Avoid: a component that is open unless someone remembers to close it.
@@ -674,7 +725,7 @@ path "transit/keys/*" {
 }
 ```
 
-Related: GP-08, GP-09, GP-20;
+Related: GP-06, GP-08, GP-09, GP-20;
 [BS-01](../house/build-services.md#bs-01-secure-transport-defaults).
 
 **Check:** every relaxation of a security or exposure default is an explicit declaration,
@@ -707,8 +758,9 @@ Two deliberate deviations from the Twelve-Factor App are accepted:
 - **VII Port binding**: Fastify listens on `http.host` and `http.port`; no practice.
 - **IX Disposability**: GP-15. **X Dev/prod parity**: GP-21. **XI Logs**: GP-18.
 - **XII Admin processes**: GP-17.
-- **Beyond the factors**: layers and contracts (GP-02, GP-03), schemas (GP-04), classified
-  errors (GP-20), supply chain (GP-07), tests (GP-24), and secure defaults (GP-25).
+- **Beyond the factors**: layers and contracts (GP-02, GP-03), schemas (GP-04), declarations
+  (GP-06), classified errors (GP-20), supply chain (GP-07), tests (GP-24), and secure
+  defaults (GP-25).
 
 ## References
 

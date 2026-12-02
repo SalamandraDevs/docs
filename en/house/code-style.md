@@ -1,6 +1,6 @@
 ---
 title: Code Style
-lastUpdate: 2026-11-13
+lastUpdate: 2026-11-30
 lang: en
 category: guide
 status: published
@@ -14,8 +14,10 @@ every contributor, human or agent. Source comment rules live in the
 hooks lives in [Build Services](./build-services.md#route-hooks).
 
 Each rule section carries a stable ID (`CS-NN`) for citation; IDs follow
-[Document IDs](./naming-conventions.md#document-ids). CS-09 to CS-12 are retired: they
-moved to BS-05 to BS-08.
+[Document IDs](./naming-conventions.md#document-ids). CS-09 to CS-12 moved to BS-05 to
+BS-08 on 2026-11-13; CS-11 and CS-12 are retired. CS-09 was reused on 2026-11-23 for
+[Published library types](#cs-09-published-library-types), and CS-10 on 2026-11-30 for
+[Explicit policy defaults](#cs-10-explicit-policy-defaults).
 
 ## TypeScript
 
@@ -279,4 +281,83 @@ async revokeAllForSubject(subject: string): Promise<number> {
 async deleteBySubject(subject: string): Promise<number> {
   return this.sessionRecordsHandler.deleteBySubject(subject);
 }
+```
+
+### CS-09 Published library types
+
+- Type a value with the type its library exports, such as `FastifyReplyFromHooks` from
+  `@fastify/reply-from`, Fastify's `onRequestHookHandler`, or Zod's
+  `z.ZodSafeParseResult<T>`. Do not rebuild a library type from the library's signatures
+  (`Parameters`, `ReturnType`, or an indexed access on a library symbol): a rebuilt type
+  hides which contract the code means, and its shape changes silently when the library's
+  signatures do.
+- Derive a type from a library signature only when the library exports none, and state
+  that in a one-line comment above the type.
+- This rule targets types rebuilt from a library's signatures; a short function signature
+  written out to state the exact contract the code relies on, such as
+  `done: (error?: Error) => void`, is not a rebuilt type and stays as written.
+
+```ts
+// Avoid
+type FromOptions = NonNullable<Parameters<FastifyReply['from']>[1]>;
+const onUpstreamError: NonNullable<FromOptions['onError']> = (reply, error) => {
+  // ...
+};
+
+// Prefer
+import type { FastifyReplyFromHooks } from '@fastify/reply-from';
+
+const onUpstreamError: NonNullable<FastifyReplyFromHooks['onError']> = (reply, error) => {
+  // ...
+};
+```
+
+- Import types with a top-level `import type` declaration ([CS-01](#cs-01-imports)), never
+  with an inline `import('module').Symbol` type. Inside a `declare module` block, the
+  augmented module's own names resolve without an import, such as `FastifyRequest` inside
+  `declare module 'fastify'`. The shared ESLint configuration of every package rejects
+  inline import types (`no-restricted-syntax` on `TSImportType`).
+
+```ts
+// Avoid
+declare module 'fastify' {
+  interface FastifyInstance {
+    tenantRateLimit: import('@salamandradevs/http').RateLimitHook;
+    requireDefaultTenant: (request: import('fastify').FastifyRequest) => void;
+  }
+}
+
+// Prefer
+import type { RateLimitHook } from '@salamandradevs/http';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    tenantRateLimit: RateLimitHook;
+    requireDefaultTenant: (request: FastifyRequest) => Promise<void>;
+  }
+}
+```
+
+### CS-10 Explicit policy defaults
+
+- When an option's default carries a policy decision (access, exposure, security, or a
+  behavior a reviewer must confirm), write the value at the declaration even when it
+  equals the default. The default stays as the safety net for a declaration someone
+  forgets; the explicit value records that someone decided.
+- Leave out defaults that carry no decision, such as formatting or convenience options,
+  so declarations stay short.
+- Nothing checks that the explicit value was written
+  ([GP-06](../architecture/development-good-practices.md#gp-06-declarations-over-code-checks));
+  it is a review convention.
+
+```ts
+// Avoid: keyed only because the default is keyed; a reader cannot tell it was decided.
+fastify.post('/', { preHandler: adminProtectionHooks(fastify), schema }, issueApiKey);
+
+// Prefer
+fastify.post(
+  '/',
+  { config: { access: 'keyed' }, preHandler: adminProtectionHooks(fastify), schema },
+  issueApiKey
+);
 ```
