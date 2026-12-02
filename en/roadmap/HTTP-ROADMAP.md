@@ -1,6 +1,6 @@
 ---
 title: HTTP Library Roadmap
-lastUpdate: 2026-11-18
+lastUpdate: 2026-12-01
 lang: en
 category: planning
 status: active
@@ -20,11 +20,9 @@ that `auth` and `gateway` register and consume.
   problem responses so every boundary reports a stable, documented body. (refs:
   `src/plugins/errors.ts`, `src/schemas/problems.ts`,
   `docs/plans/261112-http-package-plan.md`)
-- [implemented] HTTP-002 Security plugin (`http-security`): secure transport defaults and an
-  `onRoute` guard that requires exactly one rate-limit tier per route, with counters in the
-  injected `options.store` (in-memory by default, Redis when shared). (refs:
-  `src/plugins/security.ts`, `src/schemas/rate-limit.ts`,
-  `docs/plans/261112-http-package-plan.md`)
+- [implemented] HTTP-002 Security plugin (`http-security`): secure transport defaults,
+  security headers and CORS; rate limits moved to HTTP-011. (refs:
+  `src/plugins/security.ts`, `docs/plans/261112-http-package-plan.md`)
 - [implemented] HTTP-003 Authentication plugin (`http-authentication`): verifies the bearer
   token and decorates `authenticateRequest` and `request.sessionGrant`. (refs:
   `src/plugins/authentication.ts`, `docs/plans/261112-http-package-plan.md`)
@@ -54,3 +52,9 @@ that `auth` and `gateway` register and consume.
   (decision 14), so the transport plugins, schemas, and client are exercised only through
   their consumers. Add a package test suite once the platform test strategy lands. (refs:
   `docs/plans/261029-tests-suite-plan.md`, `docs/plans/261112-http-package-plan.md`)
+- [implemented] HTTP-011 Rate-limit plugin (`http-rate-limit`): publishes `rateLimitHook`,
+  `publicRateLimit`, and `exemptRateLimit`, with counters in the injected `options.store`
+  (in-memory by default, Redis when shared) and an optional `onRoute` guard that requires
+  exactly one tier per route. `@fastify/rate-limit` stays in a private scope, so a route's
+  `config.rateLimit` attaches no library limiter. Split from HTTP-002. (refs:
+  `src/plugins/rate-limit.ts`, `src/schemas/rate-limit.ts`)

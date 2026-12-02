@@ -1,6 +1,6 @@
 ---
 title: Naming Conventions
-lastUpdate: 2026-11-27
+lastUpdate: 2026-12-01
 category: architecture
 lang: en
 status: published
@@ -211,10 +211,10 @@ that `auth` and `gateway` register and consume.
 
 - **Plugins layer:** `plugins/` holds the shared plugins, each `fastifyPlugin`-wrapped with
   a fixed `http-*` name: `errorsPlugin` (`http-errors`), `recordCursorCodecPlugin`
-  (`http-record-cursor-codec`), `securityPlugin` (`http-security`), `authenticationPlugin`
-  (`http-authentication`), `authorizationPlugin` (`http-authorization`), and
-  `executionContextPlugin` (`http-execution-context`); plugin option, rate-limit, and cursor
-  types live in `plugins/types.ts`.
+  (`http-record-cursor-codec`), `securityPlugin` (`http-security`), `rateLimitPlugin`
+  (`http-rate-limit`), `authenticationPlugin` (`http-authentication`), `authorizationPlugin`
+  (`http-authorization`), and `executionContextPlugin` (`http-execution-context`); plugin
+  option, rate-limit, and cursor types live in `plugins/types.ts`.
 - **Schemas layer:** `schemas/` holds `problemDetailsSchema`, `problemResponses`,
   `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`,
   and `rateLimitPolicySchema`, with the inferred `ProblemDetails`, `RecordParams`, and
@@ -229,7 +229,7 @@ that `auth` and `gateway` register and consume.
   `request.sessionGrant`, `request.decodeCursor`, `reply.encodeCursor`).
 
 Service plugins that depend on the shared ones list the `http-*` names as Fastify
-dependencies; for example `auth-tenant` and `gateway-api-key` depend on `http-security`.
+dependencies; for example `auth-tenant` and `gateway-api-key` depend on `http-rate-limit`.
 
 ### Dataset and index names
 

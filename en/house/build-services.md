@@ -1,6 +1,6 @@
 ---
 title: Build Services
-lastUpdate: 2026-11-27
+lastUpdate: 2026-12-01
 lang: en
 category: guide
 status: published
@@ -41,7 +41,7 @@ names; each service behind the gateway meters public traffic by client IP, the
 authenticated subject once a token is verified, and the account named in the request on
 credential routes. Tier values come from configuration, never literal numbers in code.
 Behind a proxy, the service trusts only the proxy's addresses, so limits count real
-clients. The shared security plugin from `@salamandradevs/http` enforces the base-tier
+clients. The shared rate-limit plugin from `@salamandradevs/http` enforces the base-tier
 guard in each service behind the gateway; the gateway's own API key plugin enforces its
 base tier, which also admits the API key hook.
 

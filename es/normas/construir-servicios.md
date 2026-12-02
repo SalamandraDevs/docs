@@ -1,6 +1,6 @@
 ---
 title: Construir servicios
-lastUpdate: 2026-11-27
+lastUpdate: 2026-12-01
 lang: es
 category: guia
 status: published
@@ -42,7 +42,7 @@ detrás del gateway mide el tráfico público por IP del cliente, el subject aut
 verificado un token, y la cuenta nombrada en la petición en las rutas de credenciales. Los
 valores de los niveles provienen de la configuración, nunca de números literales en el
 código. Detrás de un proxy, el servicio confía solo en las direcciones del proxy, de modo que
-los límites cuentan clientes reales. El plugin de seguridad compartido de
+los límites cuentan clientes reales. El plugin de límite de tasa compartido de
 `@salamandradevs/http` impone la guarda del nivel base en cada servicio detrás del gateway; el
 propio plugin de API key del gateway impone su nivel base, que también admite el hook de API
 key.
