@@ -58,8 +58,14 @@ el cliente saliente que `auth` y `gateway` registran y consumen.
   `docs/plans/261029-tests-suite-plan.md`, `docs/plans/261112-http-package-plan.md`)
 - [implementado] HTTP-011 Plugin de límite de tasa (`http-rate-limit`): publica
   `rateLimitHook`, `publicRateLimit` y `exemptRateLimit`, con contadores en el
-  `options.store` inyectado (en memoria por defecto, Redis cuando se comparte) y una guarda
-  `onRoute` opcional que exige exactamente un nivel por ruta. `@fastify/rate-limit` queda en
-  un scope privado, así que el `config.rateLimit` de una ruta no añade ningún limitador de
-  la librería. Separado de HTTP-002. (refs: `src/plugins/rate-limit.ts`,
+  `options.store` inyectado (en memoria por defecto, Redis cuando se comparte).
+  `@fastify/rate-limit` queda en un scope privado, así que el `config.rateLimit` de una ruta
+  no añade ningún limitador de la librería; el nivel de cada ruta sale de HTTP-012.
+  Separado de HTTP-002. (refs: `src/plugins/rate-limit.ts`,
   `src/schemas/rate-limit.ts`)
+- [implementado] HTTP-012 Plugin de acceso (`http-access`): cada ruta declara su nivel de
+  acceso en `config.access`, y un hook `onRoute` pone primero en su `onRequest` los hooks de
+  nivel de ese nivel. El servicio configura los hooks de cada nivel y el nivel de una ruta
+  sin declaración, y declara los nombres de sus niveles ampliando `RouteAccessLevels`.
+  Trasladado desde el plugin de acceso propio del gateway. (refs: `src/plugins/access.ts`,
+  `docs/plans/261130-gateway-route-access-plan.md`)

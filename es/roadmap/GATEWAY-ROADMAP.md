@@ -109,7 +109,7 @@ almacenamiento neutral al backend y claves de firma consumidos desde `@salamandr
   interfaz en `/gateway/docs`, ambos en el nivel público y activados por `openApi`. El
   documento cubre las rutas propias del gateway con los esquemas de seguridad `apiKey` y
   `bearerAuth`; las rutas reenviadas se ocultan, ya que cada upstream publica su propio
-  documento. (refs: `src/api/plugins/openapi.ts`, `src/api/plugins/api-key.ts`,
+  documento. (refs: `src/api/plugins/openapi.ts`, `src/api/plugins/index.ts`,
   `src/api/config/schema.ts`)
 - [cancelado] GATEWAY-016 Documentación agregada de la API: una página de la plataforma en
   `/docs` que lista el documento de cada servicio. Cancelado: cada servicio mantiene su

@@ -54,7 +54,13 @@ that `auth` and `gateway` register and consume.
   `docs/plans/261029-tests-suite-plan.md`, `docs/plans/261112-http-package-plan.md`)
 - [implemented] HTTP-011 Rate-limit plugin (`http-rate-limit`): publishes `rateLimitHook`,
   `publicRateLimit`, and `exemptRateLimit`, with counters in the injected `options.store`
-  (in-memory by default, Redis when shared) and an optional `onRoute` guard that requires
-  exactly one tier per route. `@fastify/rate-limit` stays in a private scope, so a route's
-  `config.rateLimit` attaches no library limiter. Split from HTTP-002. (refs:
+  (in-memory by default, Redis when shared). `@fastify/rate-limit` stays in a private scope,
+  so a route's `config.rateLimit` attaches no library limiter; each route's tier comes from
+  HTTP-012. Split from HTTP-002. (refs:
   `src/plugins/rate-limit.ts`, `src/schemas/rate-limit.ts`)
+- [implemented] HTTP-012 Access plugin (`http-access`): every route declares its access
+  level in `config.access`, and an `onRoute` hook puts that level's tier hooks first in its
+  `onRequest`. The service configures the hooks of each level and the level of an
+  undeclared route, and declares its level names by augmenting `RouteAccessLevels`.
+  Moved from the gateway's own access plugin. (refs: `src/plugins/access.ts`,
+  `docs/plans/261130-gateway-route-access-plan.md`)

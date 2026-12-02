@@ -223,10 +223,11 @@ el cliente saliente que `auth` y `gateway` registran y consumen.
 - **Capa de plugins:** `plugins/` contiene los plugins compartidos, cada uno envuelto con
   `fastifyPlugin` y un nombre `http-*` fijo: `errorsPlugin` (`http-errors`),
   `recordCursorCodecPlugin` (`http-record-cursor-codec`), `securityPlugin`
-  (`http-security`), `rateLimitPlugin` (`http-rate-limit`), `authenticationPlugin`
-  (`http-authentication`), `authorizationPlugin` (`http-authorization`) y
-  `executionContextPlugin` (`http-execution-context`); los tipos de opción de plugin, de
-  límite de tasa y de cursor viven en `plugins/types.ts`.
+  (`http-security`), `rateLimitPlugin` (`http-rate-limit`), `accessPlugin` (`http-access`),
+  `authenticationPlugin` (`http-authentication`), `authorizationPlugin`
+  (`http-authorization`) y `executionContextPlugin` (`http-execution-context`); los tipos
+  de opción de plugin, de límite de tasa, de acceso y de cursor viven en
+  `plugins/types.ts`.
 - **Capa de esquemas:** `schemas/` contiene `problemDetailsSchema`, `problemResponses`,
   `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`,
   y `rateLimitPolicySchema`, con los tipos inferidos `ProblemDetails`, `RecordParams` y
@@ -238,11 +239,12 @@ el cliente saliente que `auth` y `gateway` registran y consumen.
 - **Decoraciones:** `src/types.ts` declara las decoraciones de Fastify que publican los
   plugins (`authenticateRequest`, `requireAdminRole`, `requireDefaultTenantSession`,
   `rateLimitHook`, `publicRateLimit`, `exemptRateLimit`, `bindExecutionContext`,
-  `request.sessionGrant`, `request.decodeCursor`, `reply.encodeCursor`).
+  `request.sessionGrant`, `request.decodeCursor`, `reply.encodeCursor`) y la opción de
+  ruta `config.access`.
 
 Los plugins de servicio que dependen de los compartidos listan los nombres `http-*` como
-dependencias de Fastify; por ejemplo `auth-tenant` y `gateway-api-key` dependen de
-`http-rate-limit`.
+dependencias de Fastify; por ejemplo `auth-authenticated-rate-limit` y
+`gateway-api-key` dependen de `http-rate-limit`.
 
 ### Nombres de dataset e índice
 

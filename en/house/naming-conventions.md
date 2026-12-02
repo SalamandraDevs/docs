@@ -212,9 +212,10 @@ that `auth` and `gateway` register and consume.
 - **Plugins layer:** `plugins/` holds the shared plugins, each `fastifyPlugin`-wrapped with
   a fixed `http-*` name: `errorsPlugin` (`http-errors`), `recordCursorCodecPlugin`
   (`http-record-cursor-codec`), `securityPlugin` (`http-security`), `rateLimitPlugin`
-  (`http-rate-limit`), `authenticationPlugin` (`http-authentication`), `authorizationPlugin`
-  (`http-authorization`), and `executionContextPlugin` (`http-execution-context`); plugin
-  option, rate-limit, and cursor types live in `plugins/types.ts`.
+  (`http-rate-limit`), `accessPlugin` (`http-access`), `authenticationPlugin`
+  (`http-authentication`), `authorizationPlugin` (`http-authorization`), and
+  `executionContextPlugin` (`http-execution-context`); plugin option, rate-limit, access,
+  and cursor types live in `plugins/types.ts`.
 - **Schemas layer:** `schemas/` holds `problemDetailsSchema`, `problemResponses`,
   `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`,
   and `rateLimitPolicySchema`, with the inferred `ProblemDetails`, `RecordParams`, and
@@ -226,10 +227,12 @@ that `auth` and `gateway` register and consume.
 - **Decorations:** `src/types.ts` declares the Fastify decorations the plugins publish
   (`authenticateRequest`, `requireAdminRole`, `requireDefaultTenantSession`,
   `rateLimitHook`, `publicRateLimit`, `exemptRateLimit`, `bindExecutionContext`,
-  `request.sessionGrant`, `request.decodeCursor`, `reply.encodeCursor`).
+  `request.sessionGrant`, `request.decodeCursor`, `reply.encodeCursor`) and the
+  `config.access` route option.
 
 Service plugins that depend on the shared ones list the `http-*` names as Fastify
-dependencies; for example `auth-tenant` and `gateway-api-key` depend on `http-rate-limit`.
+dependencies; for example `auth-authenticated-rate-limit` and
+`gateway-api-key` depend on `http-rate-limit`.
 
 ### Dataset and index names
 

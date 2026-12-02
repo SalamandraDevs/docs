@@ -100,7 +100,8 @@ from `@salamandradevs/core`.
   at `/gateway/docs`, both public tier and switched by `openApi`. The document covers the
   gateway's own routes with the `apiKey` and `bearerAuth` security schemes; proxied routes
   are hidden, since each upstream publishes its own document. (refs:
-  `src/api/plugins/openapi.ts`, `src/api/plugins/api-key.ts`, `src/api/config/schema.ts`)
+  `src/api/plugins/openapi.ts`, `src/api/plugins/index.ts`,
+  `src/api/config/schema.ts`)
 - [canceled] GATEWAY-016 Aggregated API docs: one platform page at `/docs` listing every
   service's document. Canceled: each service keeps its own UI under its prefix, reached
   through the gateway, and declares the `apiKey` scheme on the operations the gateway
