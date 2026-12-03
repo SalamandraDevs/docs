@@ -1,6 +1,6 @@
 ---
 title: Build Services
-lastUpdate: 2026-12-01
+lastUpdate: 2026-12-02
 lang: en
 category: guide
 status: published
@@ -87,11 +87,29 @@ readiness, traffic reaches an instance that cannot serve it.
 
 ```typescript
 // services/auth/src/api/routes/health/controller.ts
+const checks: HealthResponse['checks'] = { database: 'ok' };
+
+try {
+  await request.server.pingDatabase();
+} catch {
+  checks.database = 'down';
+}
+
+const healthy: boolean = checks.database === 'ok';
 const response: HealthResponse = {
   service: 'auth',
-  status: 'ok',
-  timestamp: new Date().toISOString()
+  status: healthy ? 'ok' : 'degraded',
+  timestamp: new Date().toISOString(),
+  checks
 };
+
+void reply.code(healthy ? 200 : 503).send(response);
+```
+
+```dockerfile
+# services/auth/Dockerfile
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3001/auth/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 ```
 
 ```yaml
