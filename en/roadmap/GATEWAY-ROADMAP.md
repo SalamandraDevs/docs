@@ -1,6 +1,6 @@
 ---
 title: Gateway Service Roadmap
-lastUpdate: 2026-11-27
+lastUpdate: 2026-12-02
 lang: en
 category: planning
 status: active
@@ -27,8 +27,7 @@ from `@salamandradevs/core`.
 - [implemented] GATEWAY-002 Tenant API key termination at the edge: the API key plugin
   verifies the `x-api-key` header, sets `x-tenant-id` from the verified key, and the trust
   boundary strips any client-supplied `x-tenant-id` or `x-api-key` before forwarding.
-  (refs: `src/api/plugins/api-key.ts`, `src/api/plugins/security.ts`,
-  `src/api/plugins/proxy.ts`)
+  (refs: `src/api/plugins/api-key.ts`, `src/api/plugins/proxy.ts`)
 - [implemented] GATEWAY-003 API key registry and administration: issue, list, and revoke
   tenant keys through `ApiKeysService`, all in the default tenant where the registry lives.
   Routes: `POST`, `GET /gateway/v1/apikeys`, `DELETE /gateway/v1/apikeys/:recordId`.
@@ -45,10 +44,11 @@ from `@salamandradevs/core`.
   security headers, closed CORS, and Redis-backed rate-limit tiers, with a `public` tier per
   client IP and one `{ max, timeWindow }` policy per plan (`platform`, `community`,
   `client`) counted under tier-prefixed keys so every replica shares one count. Every route
-  must declare exactly one base tier or startup fails; an exceeded limit answers a
-  classified 429 with `retry-after`, and a Redis outage fails open to each upstream's own
-  tiers. (refs: `src/api/plugins/security.ts`, `src/api/routes/v1/hooks/rate-limit.ts`,
-  `src/runtime/redis.ts`)
+  takes its tier from its `config.access` level through the shared access plugin
+  (HTTP-012), `keyed` when it declares none; an exceeded limit answers a classified 429
+  with `retry-after`, and a Redis outage fails open to each upstream's own tiers. (refs:
+  `src/api/plugins/index.ts`, `src/api/plugins/tenant-rate-limit.ts`,
+  `src/runtime/redis.ts`, HTTP-002, HTTP-011, HTTP-012)
 - [implemented] GATEWAY-006 Reverse proxy to upstreams: one keyed wildcard route per
   configured upstream (`ALL /<prefix>/*`) and one explicit route per public path, forwarded
   over `@fastify/reply-from`. Public routes count against the per-IP tier; the gateway
@@ -74,8 +74,10 @@ from `@salamandradevs/core`.
 - [implemented] GATEWAY-010 Cursor pagination plugin: request decode and response
   `nextCursor` over the shared record cursor codec.
   (refs: `src/api/plugins/record-cursor-codec.ts`)
-- [implemented] GATEWAY-011 Health check: `GET /health` liveness outside the version
-  segment. (refs: `src/api/routes/health/`)
+- [implemented] GATEWAY-011 Health check: `GET /health`, outside the version segment,
+  reports liveness and the readiness of Redis and the database (503 `degraded` when one is
+  down) and backs the Dockerfile `HEALTHCHECK`. (refs: `src/api/routes/health/`,
+  `Dockerfile`)
 - [implemented] GATEWAY-012 Environment-sourced configuration: each env-backed value
   (`DB_SERVER_URI`, `REDIS_URL`, `SIGNING_KEY_PROVIDER`, `JOSE_KEYFILE_PASSPHRASE`,
   `BAO_ADDR`, `BAO_TOKEN`, the log levels) is declared on its schema with `.meta({ env })`,

@@ -40,8 +40,10 @@ providers. Layers: `api/` (transport), `application/` (policy), `storage/` (pers
   (refs: `src/application/passwords-service/`)
 - [implemented] AUTH-009 Cursor pagination plugin: request decode and response `nextCursor`.
   (refs: `docs/plans/entity-cursor-plugin.md`, `src/api/plugins/record-cursor-codec.ts`)
-- [implemented] AUTH-010 Health and OpenAPI: `GET /health`, `GET /openapi.json`, UI at
-  `/docs`. (refs: `src/api/routes/health/`, `src/api/plugins/openapi.ts`)
+- [implemented] AUTH-010 Health and OpenAPI: `GET /health` reports liveness and database
+  readiness (503 `degraded` when the database is down) and backs the Dockerfile
+  `HEALTHCHECK`; `GET /openapi.json`, UI at `/docs`. (refs: `src/api/routes/health/`,
+  `src/runtime/database.ts`, `Dockerfile`, `src/api/plugins/openapi.ts`)
 - [implemented] AUTH-018 Resource-level authorization for user self-updates: owners can
   update username/email only, admins can update all fields. (refs:
   `src/api/routes/v1/users/hooks.ts`)
@@ -114,9 +116,10 @@ providers. Layers: `api/` (transport), `application/` (policy), `storage/` (pers
 - [proposed] AUTH-012 Timing-safe unknown-user path: reduce user-enumeration signal.
   (refs: NOTE in `passwords-service.ts`)
 - [proposed] AUTH-013 OAuth PKCE for the authorization-code flow: per-attempt
-  `code_verifier` and S256 `code_challenge`, requiring a durable pending-authorization store
-  and a per-provider PKCE capability (Google supported; GitHub to verify). (refs:
-  `src/application/oauth-service/`, TODO in `src/application/contracts.ts`)
+  `code_verifier` and S256 `code_challenge`; the verifier travels in the browser binding of
+  the OAuth state cookie (AUTH-034), so no server store is needed, and each provider needs a
+  PKCE capability (Google supported; GitHub to verify). (refs:
+  `src/application/oauth-service/`, TODO in `src/application/contracts.ts`, AUTH-034)
 - [proposed] AUTH-014 Multi-tenant login and tenant selection: login is single default
   tenant today. (refs: `docs/plans/session-plan.md`)
 - [proposed] AUTH-016 Email verification.
@@ -172,3 +175,12 @@ providers. Layers: `api/` (transport), `application/` (policy), `storage/` (pers
   a later move to a shared store needs no key change. Accepted deviation from GP-14.
   (refs: `src/api/plugins/index.ts`, `src/api/routes/v1/hooks/rate-limit.ts`,
   `docs/plans/261031-rate-limit-plan.md`, AUTH-030)
+- [implemented] AUTH-034 Stateless OAuth state bound to the browser: `start` issues an
+  HMAC-signed state (provider, expiry, nonce) signed with `OAUTH_STATE_SECRET`, and the start
+  routes set it in the `__Host-oauth-state` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`,
+  expiring with the state). The callback clears the cookie and accepts the flow only when
+  the cookie matches the returned state, the signature verifies, the state has not expired,
+  and it names the callback's provider. Closes login CSRF (RFC 6749 section 10.12, RFC
+  9700) and replaces the in-memory pending-state map, so any instance can finish a flow
+  (GP-14). (refs: `src/application/oauth-service/`, `src/api/routes/v1/oauth/controller.ts`,
+  `src/api/plugins/cookies.ts`, `src/application/config/schema.ts`, AUTH-003, AUTH-013)

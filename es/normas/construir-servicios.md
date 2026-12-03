@@ -255,6 +255,7 @@ responsabilidad ([DP-06][dp-06]).
 export function protectionHooks(fastify: FastifyInstance): PreHandlerHooks {
   return [
     fastify.authenticateRequest,
+    fastify.requireSessionTenant,
     fastify.authenticatedRateLimit,
     fastify.bindExecutionContext
   ];
@@ -265,9 +266,14 @@ export function accountRateLimitHooks(
   fastify: FastifyInstance,
   field: 'username' | 'email'
 ): PreHandlerHooks {
-  const policy = fastify.config.http.rateLimit.credential.perAccount;
-
-  return [fastify.rateLimitHook(policy /* , keyGenerator desde request.ip + field */)];
+  return [
+    fastify.rateLimitHook(
+      fastify.config.http.rateLimit.credential,
+      // Más `:<cuenta>` cuando el cuerpo trae el campo.
+      (request: FastifyRequest): string =>
+        `credential:${field}:${request.ip}:${request.tenantId}`
+    )
+  ];
 }
 ```
 
@@ -289,12 +295,16 @@ en cada camino.
 
 ```ts
 // api/routes/v1/users/hooks.ts
-function requireUserOwnerOrAdmin(request: FastifyRequest): void {
+async function authorizeOwnerTarget(
+  request: FastifyRequest<{ Params: RecordParams }>
+): Promise<void> {
   // Política local de ruta que no comparten otros grupos de rutas.
 }
 
-export function userOwnerProtectionHooks(fastify: FastifyInstance): PreHandlerHooks {
-  return [...protectionHooks(fastify), requireUserOwnerOrAdmin];
+export function userDeleteProtectionHooks(
+  fastify: FastifyInstance
+): PreHandlerHooks<{ Params: RecordParams }> {
+  return [...userManagerProtectionHooks(fastify), authorizeOwnerTarget];
 }
 ```
 

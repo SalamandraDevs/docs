@@ -1,6 +1,6 @@
 ---
 title: Roadmap del servicio Gateway
-lastUpdate: 2026-11-27
+lastUpdate: 2026-12-02
 lang: es
 category: planificacion
 status: active
@@ -29,7 +29,7 @@ almacenamiento neutral al backend y claves de firma consumidos desde `@salamandr
   API key verifica la cabecera `x-api-key`, establece `x-tenant-id` a partir de la clave
   verificada, y el límite de confianza elimina cualquier `x-tenant-id` o `x-api-key`
   suministrado por el cliente antes de reenviar. (refs: `src/api/plugins/api-key.ts`,
-  `src/api/plugins/security.ts`, `src/api/plugins/proxy.ts`)
+  `src/api/plugins/proxy.ts`)
 - [implementado] GATEWAY-003 Registro y administración de API keys: emitir, listar y revocar
   claves de tenant mediante `ApiKeysService`, todo en el tenant por defecto donde vive el
   registro. Rutas: `POST`, `GET /gateway/v1/apikeys`,
@@ -47,11 +47,12 @@ almacenamiento neutral al backend y claves de firma consumidos desde `@salamandr
   tenant: cabeceras de seguridad de Helmet, CORS cerrado y niveles de límite de tasa
   respaldados por Redis, con un nivel `public` por IP del cliente y una política
   `{ max, timeWindow }` por plan (`platform`, `community`, `client`) contados bajo claves
-  con prefijo de nivel para que cada réplica comparta un solo conteo. Cada ruta debe
-  declarar exactamente un nivel base o el arranque falla; un límite excedido responde un 429
-  clasificado con `retry-after`, y una caída de Redis falla en abierto hacia los niveles
-  propios de cada upstream. (refs: `src/api/plugins/security.ts`,
-  `src/api/routes/v1/hooks/rate-limit.ts`, `src/runtime/redis.ts`)
+  con prefijo de nivel para que cada réplica comparta un solo conteo. Cada ruta toma su nivel
+  de su nivel de acceso `config.access` mediante el plugin de acceso compartido (HTTP-012),
+  `keyed` cuando no declara ninguno; un límite excedido responde un 429 clasificado con
+  `retry-after`, y una caída de Redis falla en abierto hacia los niveles propios de cada
+  upstream. (refs: `src/api/plugins/index.ts`, `src/api/plugins/tenant-rate-limit.ts`,
+  `src/runtime/redis.ts`, HTTP-002, HTTP-011, HTTP-012)
 - [implementado] GATEWAY-006 Proxy inverso hacia upstreams: una ruta comodín con clave por
   cada upstream configurado (`ALL /<prefix>/*`) y una ruta explícita por cada ruta pública,
   reenviadas mediante `@fastify/reply-from`. Las rutas públicas cuentan contra el nivel por
@@ -80,8 +81,10 @@ almacenamiento neutral al backend y claves de firma consumidos desde `@salamandr
 - [implementado] GATEWAY-010 Plugin de paginación por cursor: decodificación de la petición
   y `nextCursor` en la respuesta sobre el códec de cursor de registros compartido.
   (refs: `src/api/plugins/record-cursor-codec.ts`)
-- [implementado] GATEWAY-011 Comprobación de salud: liveness en `GET /health` fuera del
-  segmento de versión. (refs: `src/api/routes/health/`)
+- [implementado] GATEWAY-011 Comprobación de salud: `GET /health`, fuera del segmento de
+  versión, informa liveness y readiness de Redis y de la base de datos (503 `degraded`
+  cuando uno cae) y respalda el `HEALTHCHECK` del Dockerfile. (refs:
+  `src/api/routes/health/`, `Dockerfile`)
 - [implementado] GATEWAY-012 Configuración originada en el entorno: cada valor respaldado por
   el entorno (`DB_SERVER_URI`, `REDIS_URL`, `SIGNING_KEY_PROVIDER`,
   `JOSE_KEYFILE_PASSPHRASE`, `BAO_ADDR`, `BAO_TOKEN`, los niveles de log) se declara en su

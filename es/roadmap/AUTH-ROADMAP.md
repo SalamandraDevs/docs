@@ -45,8 +45,10 @@ proveedores OAuth. Capas: `api/` (transporte), `application/` (política), `stor
 - [implementado] AUTH-009 Plugin de paginación por cursor: decodificación de la petición y
   `nextCursor` en la respuesta. (refs: `docs/plans/entity-cursor-plugin.md`,
   `src/api/plugins/record-cursor-codec.ts`)
-- [implementado] AUTH-010 Salud y OpenAPI: `GET /health`, `GET /openapi.json`, UI en
-  `/docs`. (refs: `src/api/routes/health/`, `src/api/plugins/openapi.ts`)
+- [implementado] AUTH-010 Salud y OpenAPI: `GET /health` informa liveness y readiness de la
+  base de datos (503 `degraded` cuando la base de datos cae) y respalda el `HEALTHCHECK` del
+  Dockerfile; `GET /openapi.json`, UI en `/docs`. (refs: `src/api/routes/health/`,
+  `src/runtime/database.ts`, `Dockerfile`, `src/api/plugins/openapi.ts`)
 - [implementado] AUTH-018 Autorización a nivel de recurso para las autoactualizaciones de
   usuario: los propietarios pueden actualizar solo username/email, los administradores
   pueden actualizar todos los campos. (refs: `src/api/routes/v1/users/hooks.ts`)
@@ -128,10 +130,11 @@ proveedores OAuth. Capas: `api/` (transporte), `application/` (política), `stor
 - [propuesto] AUTH-012 Vía con tiempo constante para usuario desconocido: reducir la señal
   de enumeración de usuarios. (refs: NOTA en `passwords-service.ts`)
 - [propuesto] AUTH-013 PKCE de OAuth para el flujo de código de autorización:
-  `code_verifier` por intento y `code_challenge` S256, lo que requiere un almacén durable de
-  autorizaciones pendientes y una capacidad PKCE por proveedor (Google soportado; GitHub por
+  `code_verifier` por intento y `code_challenge` S256; el verificador viaja en la vinculación
+  al navegador de la cookie de estado OAuth (AUTH-034), así que no se necesita un almacén en
+  el servidor, y cada proveedor necesita una capacidad PKCE (Google soportado; GitHub por
   verificar). (refs: `src/application/oauth-service/`, TODO en
-  `src/application/contracts.ts`)
+  `src/application/contracts.ts`, AUTH-034)
 - [propuesto] AUTH-014 Inicio de sesión multi-tenant y selección de tenant: hoy el inicio de
   sesión es de un único tenant por defecto. (refs: `docs/plans/session-plan.md`)
 - [propuesto] AUTH-016 Verificación de correo electrónico.
@@ -194,3 +197,13 @@ proveedores OAuth. Capas: `api/` (transporte), `application/` (política), `stor
   cambiar claves. Desviación aceptada de GP-14. (refs: `src/api/plugins/index.ts`,
   `src/api/routes/v1/hooks/rate-limit.ts`, `docs/plans/261031-rate-limit-plan.md`,
   AUTH-030)
+- [implementado] AUTH-034 Estado OAuth sin estado en el servidor y vinculado al navegador:
+  `start` emite un estado firmado con HMAC (proveedor, expiración, nonce) usando
+  `OAUTH_STATE_SECRET`, y las rutas de inicio lo guardan en la cookie `__Host-oauth-state`
+  (`HttpOnly`, `Secure`, `SameSite=Lax`, que expira con el estado). El callback borra la
+  cookie y acepta el flujo solo cuando la cookie coincide con el estado devuelto, la firma
+  se verifica, el estado no ha expirado y nombra al proveedor del callback. Cierra el CSRF
+  de inicio de sesión (RFC 6749 sección 10.12, RFC 9700) y reemplaza el mapa en memoria de
+  estados pendientes, así que cualquier instancia puede terminar un flujo (GP-14). (refs:
+  `src/application/oauth-service/`, `src/api/routes/v1/oauth/controller.ts`,
+  `src/api/plugins/cookies.ts`, `src/application/config/schema.ts`, AUTH-003, AUTH-013)

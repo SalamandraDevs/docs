@@ -248,6 +248,7 @@ The hook arrays are chains of responsibility ([DP-06][dp-06]).
 export function protectionHooks(fastify: FastifyInstance): PreHandlerHooks {
   return [
     fastify.authenticateRequest,
+    fastify.requireSessionTenant,
     fastify.authenticatedRateLimit,
     fastify.bindExecutionContext
   ];
@@ -258,9 +259,14 @@ export function accountRateLimitHooks(
   fastify: FastifyInstance,
   field: 'username' | 'email'
 ): PreHandlerHooks {
-  const policy = fastify.config.http.rateLimit.credential.perAccount;
-
-  return [fastify.rateLimitHook(policy /* , keyGenerator from request.ip + field */)];
+  return [
+    fastify.rateLimitHook(
+      fastify.config.http.rateLimit.credential,
+      // Plus `:<account>` when the body carries the field.
+      (request: FastifyRequest): string =>
+        `credential:${field}:${request.ip}:${request.tenantId}`
+    )
+  ];
 }
 ```
 
@@ -280,12 +286,16 @@ hook returns a promise or calls `done` on every path.
 
 ```ts
 // api/routes/v1/users/hooks.ts
-function requireUserOwnerOrAdmin(request: FastifyRequest): void {
+async function authorizeOwnerTarget(
+  request: FastifyRequest<{ Params: RecordParams }>
+): Promise<void> {
   // Route-local policy that is not shared by other route groups.
 }
 
-export function userOwnerProtectionHooks(fastify: FastifyInstance): PreHandlerHooks {
-  return [...protectionHooks(fastify), requireUserOwnerOrAdmin];
+export function userDeleteProtectionHooks(
+  fastify: FastifyInstance
+): PreHandlerHooks<{ Params: RecordParams }> {
+  return [...userManagerProtectionHooks(fastify), authorizeOwnerTarget];
 }
 ```
 

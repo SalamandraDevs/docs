@@ -1,6 +1,6 @@
 ---
 title: Design Patterns
-lastUpdate: 2026-11-14
+lastUpdate: 2026-12-02
 lang: en
 category: architecture
 status: published
@@ -294,7 +294,12 @@ and every protected route declares its chain:
 ```typescript
 // services/auth/src/api/routes/v1/hooks/authenticate.ts
 export function protectionHooks(fastify: FastifyInstance): PreHandlerHooks {
-  return [fastify.authenticateRequest, fastify.bindExecutionContext];
+  return [
+    fastify.authenticateRequest,
+    fastify.requireSessionTenant,
+    fastify.authenticatedRateLimit,
+    fastify.bindExecutionContext
+  ];
 }
 
 // services/auth/src/api/routes/v1/hooks/authorize.ts
@@ -302,11 +307,19 @@ export function adminProtectionHooks(fastify: FastifyInstance): PreHandlerHooks 
   return [...protectionHooks(fastify), fastify.requireAdminRole];
 }
 
-// services/auth/src/api/routes/v1/users/routes.ts
-fastify.delete<{ Params: RecordParams }>(
-  '/:recordId',
-  { preHandler: adminProtectionHooks(fastify), schema: { /* ... */ } },
-  deleteUser
+// services/auth/src/api/routes/v1/tenants/routes.ts
+fastify.post<{ Body: TenantProvisionBody }>(
+  '/',
+  {
+    config: { access: 'tenant' },
+    preHandler: [
+      ...adminProtectionHooks(fastify),
+      fastify.requireDefaultTenant,
+      fastify.requireDefaultTenantSession
+    ],
+    schema: { /* ... */ }
+  },
+  provisionTenant
 );
 ```
 
