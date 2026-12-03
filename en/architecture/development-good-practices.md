@@ -1,6 +1,6 @@
 ---
 title: Development Good Practices
-lastUpdate: 2026-11-30
+lastUpdate: 2026-12-02
 lang: en
 category: architecture
 status: published
@@ -15,11 +15,9 @@ packages and services modular, reproducible, deployable, observable, and secure.
 to `core/`, `tools/`, and every service under `services/`.
 
 Each practice carries a stable ID (`GP-NN`) for citation; IDs follow
-[Document IDs](../house/naming-conventions.md#document-ids). Where the code does not meet a
-practice yet is tracked in the [Architecture Review](../../architecture-review.md), not in
-this guide. How Fastify services apply these practices (transport security, health
-endpoints, request correlation, problem responses) lives in the house
-[Build Services](../house/build-services.md) guide (`BS`).
+[Document IDs](../house/naming-conventions.md#document-ids). How Fastify services apply
+these practices (transport security, health endpoints, request correlation, problem
+responses) lives in the house [Build Services](../house/build-services.md) guide (`BS`).
 
 Retired IDs, never reused: GP-11 merged into GP-03, and GP-22 into GP-25; the service rules
 of GP-16, GP-19, and GP-23 moved to BS-02, BS-03, and BS-01, and the practices behind them

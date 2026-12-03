@@ -1,6 +1,6 @@
 ---
 title: Roadmap del servicio Auth
-lastUpdate: 2026-11-18
+lastUpdate: 2026-12-02
 lang: es
 category: planificacion
 status: active
@@ -182,3 +182,15 @@ proveedores OAuth. Capas: `api/` (transporte), `application/` (política), `stor
   gateway mediante `resolveTenant`, y conserva solo sus niveles `public`, `authenticated` y
   `credential`; la maquinaria de claves de firma y la verificación de token de acceso se
   trasladan a `@salamandradevs/core`. (refs: `docs/plans/261106-gateway-plan.md`, AUTH-031)
+- [implementado] AUTH-033 Contadores de límite de tasa en memoria como guarda de respaldo:
+  auth mantiene sus contadores `public`, `authenticated` y `credential` en la memoria del
+  proceso por diseño. El gateway es el limitador compartido, con contadores en Redis; los
+  contadores de auth no pueden fallar, así que siguen vigentes cuando el gateway omite Redis
+  ante un error, y permiten ejecutar auth de forma independiente. Cada instancia cuenta por
+  su cuenta, así que con N instancias el presupuesto `credential` efectivo por cuenta es N
+  veces su política; dimensiona la política para el número de instancias esperado. Cada
+  clave de nivel lleva el prefijo de su nivel (`public:`, `authenticated:`,
+  `credential:{field}:`), así que un paso posterior a un almacén compartido no requiere
+  cambiar claves. Desviación aceptada de GP-14. (refs: `src/api/plugins/index.ts`,
+  `src/api/routes/v1/hooks/rate-limit.ts`, `docs/plans/261031-rate-limit-plan.md`,
+  AUTH-030)

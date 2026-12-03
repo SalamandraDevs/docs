@@ -1,6 +1,6 @@
 ---
 title: Auth Service Roadmap
-lastUpdate: 2026-11-18
+lastUpdate: 2026-12-02
 lang: en
 category: planning
 status: active
@@ -161,3 +161,13 @@ providers. Layers: `api/` (transport), `application/` (policy), `storage/` (pers
   `resolveTenant`, and keeps only its `public`, `authenticated`, and `credential` tiers;
   the signing-key machinery and access-token verification move to `@salamandradevs/core`.
   (refs: `docs/plans/261106-gateway-plan.md`, AUTH-031)
+- [implemented] AUTH-033 In-memory rate-limit counters as a backup guard: auth keeps its
+  `public`, `authenticated`, and `credential` counters in process memory by design. The
+  gateway is the shared limiter, with Redis counters; auth's counters cannot fail, so they
+  still hold when the gateway skips Redis on error, and they let auth run standalone. Each
+  instance counts on its own, so with N instances the effective `credential` budget per
+  account is N times its policy; size the policy for the expected instance count. Every
+  tier key carries its tier prefix (`public:`, `authenticated:`, `credential:{field}:`), so
+  a later move to a shared store needs no key change. Accepted deviation from GP-14.
+  (refs: `src/api/plugins/index.ts`, `src/api/routes/v1/hooks/rate-limit.ts`,
+  `docs/plans/261031-rate-limit-plan.md`, AUTH-030)

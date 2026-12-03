@@ -1,6 +1,6 @@
 ---
 title: Buenas prácticas de desarrollo
-lastUpdate: 2026-11-30
+lastUpdate: 2026-12-02
 lang: es
 category: arquitectura
 status: published
@@ -15,9 +15,7 @@ paquetes y servicios de Salamandra Devs modulares, reproducibles, desplegables, 
 y seguros por defecto. Aplican a `core/`, `tools/` y a todos los servicios bajo `services/`.
 
 Cada práctica lleva un ID estable (`GP-NN`) para su citación; los IDs siguen
-[IDs de documento](../normas/convenciones-nombres.md#ids-de-documento). Dónde el código aún
-no cumple una práctica se registra en la
-[Revisión de Arquitectura](../../architecture-review.md), no en esta guía. Cómo los
+[IDs de documento](../normas/convenciones-nombres.md#ids-de-documento). Cómo los
 servicios Fastify aplican estas prácticas (seguridad de transporte, endpoints de salud,
 correlación de peticiones, respuestas de problema) vive en la guía de la casa
 [Construir servicios](../normas/construir-servicios.md) (`BS`).
