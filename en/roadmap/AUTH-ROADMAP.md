@@ -140,27 +140,28 @@ providers. Layers: `api/` (transport), `application/` (policy), `storage/` (pers
   inherits, named per-route policies, and a second limit keyed by client IP and account on
   sign-in and password reset, all read from `http.rateLimit`; a configurable
   `http.trustProxy` (never `true`) so limits count real clients behind the gateway, and a
-  classified 429 on exceeded limits. (refs: `src/api/plugins/security.ts`,
+  classified 429 on exceeded limits. (refs: `src/api/plugins/index.ts`,
   `src/api/routes/v1/hooks/rate-limit.ts`, `docs/plans/261031-rate-limit-plan.md`)
 - [implemented] AUTH-030 Rate-limit tiers: replaces the per-route policies with tiers named
   for what they count, `public` per client IP, `authenticated` per session subject,
   `credential` per IP and per account, and `exempt`; every route declares its tier and
   startup fails when one is missing. Also fixes the per-account limit, which never ran
   because only the first limiter on a request counted. (refs:
-  `src/api/plugins/security.ts`, `src/api/routes/v1/hooks/rate-limit.ts`,
+  `src/api/plugins/index.ts`, `src/api/routes/v1/hooks/rate-limit.ts`,
   `docs/plans/261104-rate-limit-tiers-plan.md`, AUTH-029)
 - [implemented] AUTH-031 Tenant API keys: every call carries an `x-api-key` that binds its
   tenant, verified by HMAC with no database round trip; admins provision tenants and
   issue, list, and revoke keys, with revocations reloaded in the background; the `tenant`
   role owns its tenant's users, and the key's tier sets the tenant's rate limit. Built
-  after AUTH-030. (refs: `src/application/api-keys-service/`, `src/api/plugins/api-key.ts`,
+  after AUTH-030. (refs: moved to the gateway by AUTH-032,
   `docs/plans/261104-api-keys-plan.md`, AUTH-030)
-- [planned] AUTH-032 API keys move to the gateway: the API key registry, its signing and
+- [implemented] AUTH-032 API keys move to the gateway: the API key registry, its signing and
   administration, and the per-tenant rate-limit tier move from auth to the new `gateway`
   service. Auth drops `x-api-key`, reads the gateway-asserted `x-tenant-id` through
   `resolveTenant`, and keeps only its `public`, `authenticated`, and `credential` tiers;
   the signing-key machinery and access-token verification move to `@salamandradevs/core`.
-  (refs: `docs/plans/261106-gateway-plan.md`, AUTH-031)
+  (refs: `src/api/plugins/tenant.ts`, `src/runtime/keys.ts`,
+  `docs/plans/261106-gateway-plan.md`, AUTH-031)
 - [implemented] AUTH-033 In-memory rate-limit counters as a backup guard: auth keeps its
   `public`, `authenticated`, and `credential` counters in process memory by design. The
   gateway is the shared limiter, with Redis counters; auth's counters cannot fail, so they

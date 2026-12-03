@@ -160,28 +160,28 @@ proveedores OAuth. Capas: `api/` (transporte), `application/` (política), `stor
   cliente y cuenta en el inicio de sesión y el restablecimiento de contraseña, todo leído
   desde `http.rateLimit`; un `http.trustProxy` configurable (nunca `true`) para que los
   límites cuenten clientes reales detrás del gateway, y un 429 clasificado cuando se excede
-  un límite. (refs: `src/api/plugins/security.ts`,
+  un límite. (refs: `src/api/plugins/index.ts`,
   `src/api/routes/v1/hooks/rate-limit.ts`, `docs/plans/261031-rate-limit-plan.md`)
 - [implementado] AUTH-030 Niveles de límite de tasa: reemplaza las políticas por ruta con
   niveles nombrados por lo que cuentan, `public` por IP del cliente, `authenticated` por
   subject de sesión, `credential` por IP y por cuenta, y `exempt`; cada ruta declara su
   nivel y el arranque falla cuando falta uno. También corrige el límite por cuenta, que
   nunca se ejecutaba porque solo contaba el primer limitador de una petición. (refs:
-  `src/api/plugins/security.ts`, `src/api/routes/v1/hooks/rate-limit.ts`,
+  `src/api/plugins/index.ts`, `src/api/routes/v1/hooks/rate-limit.ts`,
   `docs/plans/261104-rate-limit-tiers-plan.md`, AUTH-029)
 - [implementado] AUTH-031 API keys de tenant: cada llamada lleva un `x-api-key` que vincula
   su tenant, verificado por HMAC sin ida y vuelta a la base de datos; los administradores
   aprovisionan tenants y emiten, listan y revocan claves, con las revocaciones recargadas en
   segundo plano; el rol `tenant` posee los usuarios de su tenant, y el nivel de la clave fija
-  el límite de tasa del tenant. Se construye después de AUTH-030. (refs:
-  `src/application/api-keys-service/`, `src/api/plugins/api-key.ts`,
-  `docs/plans/261104-api-keys-plan.md`, AUTH-030)
-- [planificado] AUTH-032 Las API keys se trasladan al gateway: el registro de API keys, su
+  el límite de tasa del tenant. Se construye después de AUTH-030. (refs: trasladado al
+  gateway por AUTH-032, `docs/plans/261104-api-keys-plan.md`, AUTH-030)
+- [implementado] AUTH-032 Las API keys se trasladan al gateway: el registro de API keys, su
   firma y administración, y el nivel de límite de tasa por tenant se trasladan de auth al
   nuevo servicio `gateway`. Auth descarta `x-api-key`, lee el `x-tenant-id` afirmado por el
   gateway mediante `resolveTenant`, y conserva solo sus niveles `public`, `authenticated` y
   `credential`; la maquinaria de claves de firma y la verificación de token de acceso se
-  trasladan a `@salamandradevs/core`. (refs: `docs/plans/261106-gateway-plan.md`, AUTH-031)
+  trasladan a `@salamandradevs/core`. (refs: `src/api/plugins/tenant.ts`,
+  `src/runtime/keys.ts`, `docs/plans/261106-gateway-plan.md`, AUTH-031)
 - [implementado] AUTH-033 Contadores de límite de tasa en memoria como guarda de respaldo:
   auth mantiene sus contadores `public`, `authenticated` y `credential` en la memoria del
   proceso por diseño. El gateway es el limitador compartido, con contadores en Redis; los

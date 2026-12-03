@@ -149,6 +149,12 @@ una release de código.
 - **No lo necesita**: las clases usadas solo dentro de su propio módulo o solo en `runtime/`
   (`DatabaseProvider`, `DatabaseAdapter`), y los manejadores de registros, cuyo punto de
   sustitución es el `ICrud` que tienen debajo ([DP-03](./patrones-diseno.md#dp-03-bridge)).
+- **Excepción**: un caso de uso central que el transporte consume directamente y que el
+  servicio nunca reemplazará (`UsersService`, `OAuthService` en auth). Un test construye
+  entonces el caso de uso real sobre fakes de los contratos que tiene debajo (`ICrud`,
+  `IOAuthProvider`), lo que también ejecuta su política; el costo es que un test de
+  transporte no puede reemplazar el caso de uso con un objeto plano, porque una clase con
+  miembros `private` se compara nominalmente.
 
 ```typescript
 // services/auth/src/runtime/services.ts
@@ -178,8 +184,8 @@ Relacionado: GP-09; [DP-01](./patrones-diseno.md#dp-01-factory),
 **Comprobación:** un `new` de una clase de infraestructura (`MongoCrud`, `DatabaseProvider`,
 un proveedor) aparece solo bajo `runtime/`, `infra/*/factory.ts` o `core/src/infra/`; ningún
 tipo bajo `src/api/` ni en el constructor de un caso de uso nombra una clase concreta de
-aplicación o de adaptador; cambiar o reubicar un servicio de respaldo cambia solo la
-configuración.
+aplicación o de adaptador, salvo una excepción listada; cambiar o reubicar un servicio de
+respaldo cambia solo la configuración.
 
 ### GP-04 Esquemas como única fuente de verdad
 

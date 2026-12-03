@@ -139,6 +139,11 @@ configuration change, not a code release.
 - **Does not**: classes used only inside their own module or only in `runtime/`
   (`DatabaseProvider`, `DatabaseAdapter`), and records handlers, whose substitution point
   is the `ICrud` beneath them ([DP-03](./design-patterns.md#dp-03-bridge)).
+- **Exception**: a core use case that transport consumes directly and the service will
+  never replace (`UsersService`, `OAuthService` in auth). A test then builds the real use
+  case over fakes of the contracts beneath it (`ICrud`, `IOAuthProvider`), which also runs
+  its policy; the trade-off is that a transport test cannot replace the use case with a
+  plain object, because a class with `private` members is compared nominally.
 
 ```typescript
 // services/auth/src/runtime/services.ts
@@ -167,8 +172,9 @@ Related: GP-09; [DP-01](./design-patterns.md#dp-01-factory),
 
 **Check:** `new` of an infrastructure class (`MongoCrud`, `DatabaseProvider`, a provider)
 appears only under `runtime/`, `infra/*/factory.ts`, or `core/src/infra/`; no type under
-`src/api/` or in a use case's constructor names a concrete application or adapter class;
-switching or relocating a backing service changes configuration only.
+`src/api/` or in a use case's constructor names a concrete application or adapter class,
+except a listed exception; switching or relocating a backing service changes configuration
+only.
 
 ### GP-04 Schemas as the single source of truth
 
