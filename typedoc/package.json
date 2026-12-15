@@ -1,0 +1,19 @@
+{
+  "name": "salamandradevs-api-docs",
+  "private": true,
+  "description": "Combined TypeDoc site for the Salamandra Devs packages and services",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "docs": "typedoc",
+    "clean": "rm -rf ./site"
+  },
+  "license": "LGPL-3.0-or-later",
+  "devDependencies": {
+    "typedoc": "^0.28.20",
+    "typescript": "^5.9.3"
+  }
+}

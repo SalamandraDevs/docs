@@ -1,0 +1,19 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Salamandra Devs",
+  "entryPointStrategy": "packages",
+  "entryPoints": [
+    "../../tools",
+    "../../core",
+    "../../http",
+    "../../services/auth",
+    "../../services/gateway"
+  ],
+  "out": "site",
+  "externalSymbolLinkMappings": {
+    "pino": { "pino.Logger": "https://getpino.io/#/docs/api?id=logger" },
+    "typescript": {
+      "Date": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date"
+    }
+  }
+}
