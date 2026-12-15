@@ -1,6 +1,6 @@
 ---
 title: Documents Style Guide
-lastUpdate: 2026-11-13
+lastUpdate: 2026-12-15
 lang: en
 category: guide
 status: published
@@ -118,16 +118,18 @@ Document lifecycle states:
   may be speculative and subject to revision before implementation begins.
 - `approved`: document describes a planned change whose review accepted it; implementation
   may start. Content changes only through another review.
+- `implemented`: build plans only; the plan's work is implemented, and the plan describes
+  what was built. Other documents use `published` instead.
 
-Build plans use `proposed`, `approved`, `published`, and `archived`, in that order, as
+Build plans use `proposed`, `approved`, `implemented`, and `archived`, in that order, as
 [BP-01 Location, name, and status](./build-plans.md#bp-01-location-name-and-status)
-defines. For a plan, `published` means the work is implemented, and `archived` means a
-later plan replaced its approach; a finished plan is not archived only because it is
-complete.
+defines. For a plan, `archived` means a later plan replaced its approach; an implemented
+plan is not archived only because it is complete.
 
 Feature status tags (`implemented`, `planned`, `proposed`, `canceled`) are not frontmatter
-values; they mark individual features inline. Their definitions, the roadmap line format,
-and the roadmap editing rules live in [the roadmap README](../roadmap/README.md).
+values, even where a name matches a plan status; they mark individual features inline in
+roadmaps. Their definitions, the roadmap line format, and the roadmap editing rules live in
+[the roadmap README](../roadmap/README.md).
 
 ### DS-06 Frontmatter examples
 
@@ -222,8 +224,8 @@ TypeDoc generates the API-documentation site for the platform libraries from TSD
   surface.
 - Only a `/** */` comment attached to a declaration is documentation. Implementation notes
   that live inside a function or method body stay `//` line comments; never convert an
-  in-body note into a floating `/** */`, which attaches to no declaration and
-  `eslint-plugin-jsdoc` flags.
+  in-body note into a floating `/** */`, which attaches to no declaration. Review is the
+  check: `jsdoc/no-bad-blocks` flags only blocks that carry tags, not prose-only ones.
 
 ```ts
 export class DatabaseAdapter {
@@ -243,6 +245,11 @@ export class DatabaseAdapter {
 - Private members (`private` or `#`) are excluded from the generated site
   (`excludePrivate: true`). Comment them only as source-reading aids and do not rely on
   them rendering.
+- A `declare module` block that adds members to another library's interface, such as
+  `interface FastifyInstance` inside `declare module 'fastify'`, takes `//` line comments.
+  TypeDoc merges every such block with the library's own declaration, never renders it,
+  and warns when more than one carries a doc comment. List the added members in the
+  package's guide page under `docs-pages/` instead.
 - Comment lines are limited to 92 characters, including the leading indentation and
   comment markers.
 

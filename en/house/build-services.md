@@ -1,6 +1,6 @@
 ---
 title: Build Services
-lastUpdate: 2026-12-02
+lastUpdate: 2026-12-04
 lang: en
 category: guide
 status: published
@@ -259,14 +259,11 @@ export function accountRateLimitHooks(
   fastify: FastifyInstance,
   field: 'username' | 'email'
 ): PreHandlerHooks {
-  return [
-    fastify.rateLimitHook(
-      fastify.config.http.rateLimit.credential,
-      // Plus `:<account>` when the body carries the field.
-      (request: FastifyRequest): string =>
-        `credential:${field}:${request.ip}:${request.tenantId}`
-    )
-  ];
+  // Plus `:<account>` when the body carries the field.
+  const accountKey: RateLimitKeyGenerator = (request: FastifyRequest): string =>
+    `credential:${field}:${request.ip}:${request.tenantId}`;
+
+  return [fastify.rateLimitHook(fastify.config.http.rateLimit.credential, accountKey)];
 }
 ```
 

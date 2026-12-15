@@ -22,3 +22,7 @@ plans/
 architecture-review.md
 en/howto
 en/infra
+
+# Combined TypeDoc tooling and output
+typedoc/node_modules/
+typedoc/site/

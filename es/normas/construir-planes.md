@@ -1,6 +1,6 @@
 ---
 title: Construir planes
-lastUpdate: 2026-11-23
+lastUpdate: 2026-12-04
 lang: es
 category: guia
 status: published
@@ -49,9 +49,9 @@ destinos de los propios enlaces de esta guía.
   2. `approved`: la revisión aceptó el plan, antes de que empiece la implementación. Implemente
      solo un plan aprobado; un cambio a una decisión durante la implementación vuelve a pasar
      por revisión y se registra en el plan.
-  3. `published`: el trabajo está implementado, y el plan describe lo que se construyó.
+  3. `implemented`: el trabajo está implementado, y el plan describe lo que se construyó.
   4. `archived`: el plan ya no guía el trabajo, por ejemplo porque un plan posterior reemplaza
-     su enfoque. Un plan terminado es `published`, no `archived`.
+     su enfoque. Un plan terminado es `implemented`, no `archived`.
 - Siga el frontmatter con un encabezado `#` que repita el valor de `title`.
 
 ### BP-02 Secciones obligatorias

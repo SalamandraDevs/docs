@@ -1,6 +1,6 @@
 ---
 title: Guía de estilo de documentos
-lastUpdate: 2026-11-18
+lastUpdate: 2026-12-15
 lang: es
 category: guia
 status: published
@@ -132,18 +132,20 @@ Estados del ciclo de vida del documento:
   comience la implementación.
 - `approved`: el documento describe un cambio planificado cuya revisión lo aceptó; la
   implementación puede empezar. El contenido cambia solo mediante otra revisión.
+- `implemented`: solo para planes de construcción; el trabajo del plan está implementado, y
+  el plan describe lo que se construyó. Los demás documentos usan `published` en su lugar.
 
-Los planes de construcción usan `proposed`, `approved`, `published` y `archived`, en ese
+Los planes de construcción usan `proposed`, `approved`, `implemented` y `archived`, en ese
 orden, como define
 [BP-01 Ubicación, nombre y estado](./construir-planes.md#bp-01-ubicación-nombre-y-estado).
-Para un plan, `published` significa que el trabajo está implementado, y `archived` significa
-que un plan posterior reemplazó su enfoque; un plan terminado no se archiva solo porque esté
-completo.
+Para un plan, `archived` significa que un plan posterior reemplazó su enfoque; un plan
+implementado no se archiva solo porque esté completo.
 
 Las etiquetas de estado de funcionalidad (`implementado`, `planificado`, `propuesto`,
-`cancelado`) no son valores del frontmatter; marcan funcionalidades individuales en línea.
-Sus definiciones, el formato de línea del roadmap y las reglas de edición del roadmap viven
-en [el README del roadmap](../roadmap/README.md).
+`cancelado`) no son valores del frontmatter, aunque un nombre coincida con un estado de
+plan; marcan funcionalidades individuales en línea en los roadmaps. Sus definiciones, el
+formato de línea del roadmap y las reglas de edición del roadmap viven en
+[el README del roadmap](../roadmap/README.md).
 
 ### DS-06 Ejemplos de frontmatter
 
@@ -243,7 +245,8 @@ los comentarios TSDoc `/** */` en las declaraciones exportadas.
 - Solo un comentario `/** */` adjunto a una declaración es documentación. Las notas de
   implementación que viven dentro del cuerpo de una función o método permanecen como
   comentarios de línea `//`; nunca convierta una nota de cuerpo en un `/** */` flotante, que
-  no se adjunta a ninguna declaración y que `eslint-plugin-jsdoc` marca.
+  no se adjunta a ninguna declaración. La revisión es el control: `jsdoc/no-bad-blocks`
+  marca solo los bloques que llevan etiquetas, no los que solo tienen prosa.
 
 ```ts
 export class DatabaseAdapter {
@@ -263,6 +266,12 @@ export class DatabaseAdapter {
 - Los miembros privados (`private` o `#`) se excluyen del sitio generado
   (`excludePrivate: true`). Coméntelos solo como ayudas para leer el código y no cuente con
   que se rendericen.
+- Un bloque `declare module` que añade miembros a la interfaz de otra biblioteca, como
+  `interface FastifyInstance` dentro de `declare module 'fastify'`, lleva comentarios de
+  línea `//`. TypeDoc fusiona cada uno de esos bloques con la declaración propia de la
+  biblioteca, nunca lo renderiza y advierte cuando más de uno lleva un comentario de
+  documentación. Liste los miembros añadidos en la página de guía del paquete, bajo
+  `docs-pages/`.
 - Las líneas de comentario están limitadas a 92 caracteres, incluyendo la indentación
   inicial y los marcadores de comentario.
 

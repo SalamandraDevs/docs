@@ -1,6 +1,6 @@
 ---
 title: Build Plans
-lastUpdate: 2026-11-23
+lastUpdate: 2026-12-04
 lang: en
 category: guide
 status: published
@@ -49,9 +49,9 @@ guide's own links.
   2. `approved`: the review accepted the plan, before implementation starts. Implement
      only an approved plan; a change to a decision during implementation goes back
      through review and is recorded in the plan.
-  3. `published`: the work is implemented, and the plan describes what was built.
+  3. `implemented`: the work is implemented, and the plan describes what was built.
   4. `archived`: the plan no longer guides work, for example because a later plan
-     replaces its approach. A finished plan is `published`, not `archived`.
+     replaces its approach. A finished plan is `implemented`, not `archived`.
 - Follow the frontmatter with one `#` heading that repeats the `title` value.
 
 ### BP-02 Required sections
