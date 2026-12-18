@@ -1,6 +1,6 @@
 ---
 title: Construir servicios
-lastUpdate: 2026-12-04
+lastUpdate: 2026-12-17
 lang: es
 category: guia
 status: published
@@ -138,7 +138,7 @@ mediante la opción `requestIdHeader`, y el plugin de contexto de ejecución lo 
 `ExecutionContext.request.requestId`.
 
 ```typescript
-// http/src/plugins/execution-context.ts
+// core/src/http/execution-context.ts
 const executionContext: ExecutionContext = {
   authenticated: { actorId: request.sessionGrant.actorId, /* ... */ },
   request: { requestId: request.id }

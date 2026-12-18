@@ -1,6 +1,6 @@
 ---
 title: Naming Conventions
-lastUpdate: 2026-12-01
+lastUpdate: 2026-12-17
 category: architecture
 lang: en
 status: published
@@ -204,36 +204,54 @@ Established forms (full words remain valid under [Abbreviations](#abbreviations)
 - **Tokens layer:** `tokens/` holds the signed credentials and their verifiers:
   `IAccessTokenVerifier`, `AccessTokenVerifier`, and `accessTokenClaimsSchema` for access
   tokens; `IApiKeyVerifier`, `ApiKeyVerifier`, and `apiKeyPayloadSchema` for API keys.
+- **HTTP layer:** `http/`, exported as `@salamandradevs/core/http` with Fastify as an
+  optional peer, holds the HTTP side of core's own subjects. Each plugin is
+  `fastifyPlugin`-wrapped with a fixed `core-*` name: `recordCursorCodecPlugin`
+  (`core-record-cursor-codec`), `executionContextPlugin` (`core-execution-context`), and
+  `authenticationPlugin` (`core-authentication`). `schema.ts` holds
+  `paginationQuerySchema`, `createPageSchema`, and `recordParamsSchema`; `types.ts` holds
+  the option and cursor types, `RecordParams`, and the decorations the plugins publish
+  (`authenticateRequest`, `bindExecutionContext`, `request.sessionGrant`,
+  `request.decodeCursor`, `reply.encodeCursor`). Nothing else in core imports from
+  `http/` or from Fastify.
 
 ### HTTP library (`@salamandradevs/http`)
 
 Shared Fastify transport: the plugins, hook types, transport schemas, and outbound client
 that `auth` and `gateway` register and consume.
 
+Code lives with the package or service that owns its subject, not with the code that does
+HTTP work:
+
+- `@salamandradevs/core/http` exposes core's own subjects over HTTP: records, the
+  execution context, and tokens ([Core library](#core-library-salamandradevscore)).
+- `@salamandradevs/http` holds the HTTP behavior every service shares, whatever its
+  subject: errors, security headers, rate limits, access levels, the outbound client, and
+  the hook types. It holds nothing about records, sessions, or tenants.
+- Each service owns its authorization in its own `authorizationPlugin`, so
+  `requireAdminRole` existing in both services is deliberate.
+
+Layers:
+
 - **Plugins layer:** `plugins/` holds the shared plugins, each `fastifyPlugin`-wrapped with
-  a fixed `http-*` name: `errorsPlugin` (`http-errors`), `recordCursorCodecPlugin`
-  (`http-record-cursor-codec`), `securityPlugin` (`http-security`), `rateLimitPlugin`
-  (`http-rate-limit`), `accessPlugin` (`http-access`), `authenticationPlugin`
-  (`http-authentication`), `authorizationPlugin` (`http-authorization`), and
-  `executionContextPlugin` (`http-execution-context`); plugin option, rate-limit, access,
-  and cursor types live in `plugins/types.ts`.
-- **Schemas layer:** `schemas/` holds `problemDetailsSchema`, `problemResponses`,
-  `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`,
-  and `rateLimitPolicySchema`, with the inferred `ProblemDetails`, `RecordParams`, and
-  `RateLimitPolicy` types.
+  a fixed `http-*` name: `errorsPlugin` (`http-errors`), `securityPlugin`
+  (`http-security`), `rateLimitPlugin` (`http-rate-limit`), and `accessPlugin`
+  (`http-access`); plugin option, rate-limit, and access types live in
+  `plugins/types.ts`.
+- **Schemas layer:** `schemas/` holds `problemDetailsSchema`, `problemResponses`, and
+  `rateLimitPolicySchema`, with the inferred `ProblemDetails` and `RateLimitPolicy` types.
 - **Hooks layer:** `hooks/` holds the `PreHandlerHooks` and `OnRequestHooks` hook-array
   types the service composers specialize.
 - **Client layer:** `client/` holds the outbound `makeApiRequest` and its `ApiResponse` and
   `ApiRequestOptions` types.
 - **Decorations:** `src/types.ts` declares the Fastify decorations the plugins publish
-  (`authenticateRequest`, `requireAdminRole`, `requireDefaultTenantSession`,
-  `rateLimitHook`, `publicRateLimit`, `exemptRateLimit`, `bindExecutionContext`,
-  `request.sessionGrant`, `request.decodeCursor`, `reply.encodeCursor`) and the
-  `config.access` route option.
+  (`rateLimitHook`, `publicRateLimit`, `exemptRateLimit`) and the `config.access` route
+  option.
 
-Service plugins that depend on the shared ones list the `http-*` names as Fastify
-dependencies; for example `auth-authenticated-rate-limit` and
-`gateway-api-key` depend on `http-rate-limit`.
+Service plugins that depend on the shared or core ones list their `http-*` or `core-*`
+names as Fastify dependencies; for example `auth-authenticated-rate-limit` and
+`gateway-api-key` depend on `http-rate-limit`, and `auth-authorization` depends on
+`core-authentication`.
 
 ### Dataset and index names
 

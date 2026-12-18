@@ -1,6 +1,6 @@
 ---
 title: Roadmap del servicio Gateway
-lastUpdate: 2026-12-02
+lastUpdate: 2026-12-17
 lang: es
 category: planificacion
 status: active
@@ -63,8 +63,8 @@ almacenamiento neutral al backend y claves de firma consumidos desde `@salamandr
   verifica como cliente JWKS contra el conjunto de claves publicado por auth usando el
   `AccessTokenVerifier` de core, sin poseer claves de firma de token propias. (refs:
   [CORE-010](./CORE-ROADMAP.md#funcionalidades-de-core),
-  `src/api/plugins/authentication.ts`, `src/api/plugins/authorization.ts`,
-  `src/runtime/tokens.ts`)
+  [CORE-015](./CORE-ROADMAP.md#funcionalidades-de-core), `src/api/plugins/authorization.ts`,
+  `src/runtime/tokens.ts`, GATEWAY-017)
 - [implementado] GATEWAY-008 Almacenamiento y claves de firma neutrales al backend:
   `DatabaseProvider` y `DatabaseAdapter` conectan y aprovisionan el registro, y
   `createKeysProvider` selecciona el proveedor de clave de firma nombrado por
@@ -79,8 +79,8 @@ almacenamiento neutral al backend y claves de firma consumidos desde `@salamandr
   credencial. La semilla es idempotente en el registro, reutilizando un único registro entre
   ejecuciones. (refs: `src/runtime/api-keys.ts`)
 - [implementado] GATEWAY-010 Plugin de paginación por cursor: decodificación de la petición
-  y `nextCursor` en la respuesta sobre el códec de cursor de registros compartido.
-  (refs: `src/api/plugins/record-cursor-codec.ts`)
+  y `nextCursor` en la respuesta sobre el códec de cursor de registros de core.
+  (refs: [CORE-013](./CORE-ROADMAP.md#funcionalidades-de-core), `src/api/plugins/index.ts`)
 - [implementado] GATEWAY-011 Comprobación de salud: `GET /health`, fuera del segmento de
   versión, informa liveness y readiness de Redis y de la base de datos (503 `degraded`
   cuando uno cae) y respalda el `HEALTHCHECK` del Dockerfile. (refs:
@@ -119,3 +119,10 @@ almacenamiento neutral al backend y claves de firma consumidos desde `@salamandr
   propia UI bajo su prefijo, alcanzada a través del gateway, y declara el esquema `apiKey`
   en las operaciones que el gateway reenvía tras una clave (BS-09). (refs:
   `docs/plans/261122-aggregated-api-docs-plan.md`)
+- [implementado] GATEWAY-017 Hooks de autorización: el `authorizationPlugin` propio del
+  servicio (`gateway-authorization`) decora `requireDefaultTenant` sobre la concesión de la
+  API key, y `requireAdminRole` y `requireDefaultTenantSession` sobre la concesión de sesión
+  que establece el plugin de autenticación de core; quién puede hacer qué lo decide el
+  servicio, así que los hooks no se comparten (antes HTTP-004). (refs:
+  `src/api/plugins/authorization.ts`, [CORE-015](./CORE-ROADMAP.md#funcionalidades-de-core),
+  `docs/plans/261217-core-http-plan.md`)

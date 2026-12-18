@@ -1,6 +1,6 @@
 ---
 title: Core Library Roadmap
-lastUpdate: 2026-11-18
+lastUpdate: 2026-12-17
 lang: en
 category: planning
 status: active
@@ -65,3 +65,18 @@ record handling, and request execution context.
   revocation decision.
   (refs: `src/tokens/api-key-verifier.ts`,
   `docs/plans/261111-api-key-verification-plan.md`)
+- [implemented] CORE-013 Record cursor codec plugin (`core-record-cursor-codec`): decorates
+  `request.decodeCursor` and `reply.encodeCursor` for opaque pagination cursors, with the
+  `paginationQuerySchema`, `createPageSchema`, and `recordParamsSchema` transport schemas.
+  Exported as `@salamandradevs/core/http`; moved here from `http` (formerly HTTP-006).
+  (refs: `src/http/record-cursor-codec.ts`, `src/http/schema.ts`,
+  `docs/plans/261217-core-http-plan.md`)
+- [implemented] CORE-014 Execution-context plugin (`core-execution-context`): binds the
+  per-request `ExecutionContext` to the async scope and decorates `bindExecutionContext`.
+  Exported as `@salamandradevs/core/http`; moved here from `http` (formerly HTTP-005).
+  (refs: `src/http/execution-context.ts`, `docs/plans/261217-core-http-plan.md`)
+- [implemented] CORE-015 Authentication plugin (`core-authentication`): verifies the bearer
+  access token with CORE-010 and decorates `authenticateRequest` and
+  `request.sessionGrant`. Exported as `@salamandradevs/core/http`; moved here from `http`
+  (formerly HTTP-003). (refs: `src/http/authentication.ts`,
+  `docs/plans/261217-core-http-plan.md`)

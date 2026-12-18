@@ -1,6 +1,6 @@
 ---
 title: Build Services
-lastUpdate: 2026-12-04
+lastUpdate: 2026-12-17
 lang: en
 category: guide
 status: published
@@ -134,7 +134,7 @@ through the `requestIdHeader` option, and the execution-context plugin copies it
 `ExecutionContext.request.requestId`.
 
 ```typescript
-// http/src/plugins/execution-context.ts
+// core/src/http/execution-context.ts
 const executionContext: ExecutionContext = {
   authenticated: { actorId: request.sessionGrant.actorId, /* ... */ },
   request: { requestId: request.id }

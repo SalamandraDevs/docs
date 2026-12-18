@@ -1,6 +1,6 @@
 ---
 title: Roadmap de la librería HTTP
-lastUpdate: 2026-12-01
+lastUpdate: 2026-12-17
 lang: es
 category: planificacion
 status: active
@@ -15,7 +15,10 @@ espacio de trabajo.
 ## Funcionalidades de HTTP
 
 Transporte Fastify compartido: los plugins, los tipos de hook, los esquemas de transporte y
-el cliente saliente que `auth` y `gateway` registran y consumen.
+el cliente saliente que `auth` y `gateway` registran y consumen. HTTP-003 a HTTP-006
+salieron del paquete: los plugins de autenticación, de contexto de ejecución y de códec de
+cursor a `@salamandradevs/core/http` (CORE-013 a CORE-015), y los hooks de autorización a
+cada servicio (AUTH-035, GATEWAY-017). (refs: `docs/plans/261217-core-http-plan.md`)
 
 - [implementado] HTTP-001 Plugin de errores (`http-errors`): mapea los nombres de
   `CustomError` a respuestas de problema RFC 9457 para que cada límite reporte un cuerpo
@@ -24,23 +27,9 @@ el cliente saliente que `auth` y `gateway` registran y consumen.
 - [implementado] HTTP-002 Plugin de seguridad (`http-security`): valores seguros de
   transporte por defecto, cabeceras de seguridad y CORS; los límites de tasa pasaron a
   HTTP-011. (refs: `src/plugins/security.ts`, `docs/plans/261112-http-package-plan.md`)
-- [implementado] HTTP-003 Plugin de autenticación (`http-authentication`): verifica el token
-  bearer y decora `authenticateRequest` y `request.sessionGrant`. (refs:
-  `src/plugins/authentication.ts`, `docs/plans/261112-http-package-plan.md`)
-- [implementado] HTTP-004 Plugin de autorización (`http-authorization`): decora
-  `requireAdminRole` y `requireDefaultTenantSession`. (refs:
-  `src/plugins/authorization.ts`, `docs/plans/261112-http-package-plan.md`)
-- [implementado] HTTP-005 Plugin de contexto de ejecución (`http-execution-context`):
-  enlaza el `ExecutionContext` por petición al alcance asíncrono y decora
-  `bindExecutionContext`. (refs: `src/plugins/execution-context.ts`,
-  `docs/plans/261112-http-package-plan.md`)
-- [implementado] HTTP-006 Plugin de códec de cursor de registros
-  (`http-record-cursor-codec`): decora `request.decodeCursor` y `reply.encodeCursor` para
-  cursores de paginación opacos. (refs: `src/plugins/record-cursor-codec.ts`,
-  `docs/plans/261112-http-package-plan.md`)
 - [implementado] HTTP-007 Esquemas de transporte: `problemDetailsSchema`,
-  `problemResponses`, `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema` y
-  `rateLimitPolicySchema`, con sus tipos inferidos. (refs: `src/schemas/`,
+  `problemResponses` y `rateLimitPolicySchema`, con sus tipos inferidos; los esquemas de
+  paginación y de parámetros de registro pasaron a CORE-013. (refs: `src/schemas/`,
   `docs/plans/261112-http-package-plan.md`)
 - [implementado] HTTP-008 Tipos de arreglo de hooks: `PreHandlerHooks` y `OnRequestHooks`,
   que los compositores de servicio especializan en sus cadenas de ruta. (refs: `src/hooks/`,

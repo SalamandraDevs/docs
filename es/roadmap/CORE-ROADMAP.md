@@ -1,6 +1,6 @@
 ---
 title: Roadmap de la librería Core
-lastUpdate: 2026-11-18
+lastUpdate: 2026-12-17
 lang: es
 category: planificacion
 status: active
@@ -67,3 +67,17 @@ manejo de registros con conciencia de tenant y contexto de ejecución de la peti
   configuración y no toma ninguna decisión de revocación.
   (refs: `src/tokens/api-key-verifier.ts`,
   `docs/plans/261111-api-key-verification-plan.md`)
+- [implementado] CORE-013 Plugin de códec de cursor de registros
+  (`core-record-cursor-codec`): decora `request.decodeCursor` y `reply.encodeCursor` para
+  cursores de paginación opacos, con los esquemas de transporte `paginationQuerySchema`,
+  `createPageSchema` y `recordParamsSchema`. Exportado como `@salamandradevs/core/http`; movido aquí desde
+  `http` (antes HTTP-006). (refs: `src/http/record-cursor-codec.ts`, `src/http/schema.ts`,
+  `docs/plans/261217-core-http-plan.md`)
+- [implementado] CORE-014 Plugin de contexto de ejecución (`core-execution-context`): enlaza
+  el `ExecutionContext` por petición al alcance asíncrono y decora `bindExecutionContext`.
+  Exportado como `@salamandradevs/core/http`; movido aquí desde `http` (antes HTTP-005).
+  (refs: `src/http/execution-context.ts`, `docs/plans/261217-core-http-plan.md`)
+- [implementado] CORE-015 Plugin de autenticación (`core-authentication`): verifica el token
+  de acceso bearer con CORE-010 y decora `authenticateRequest` y `request.sessionGrant`.
+  Exportado como `@salamandradevs/core/http`; movido aquí desde `http` (antes HTTP-003).
+  (refs: `src/http/authentication.ts`, `docs/plans/261217-core-http-plan.md`)

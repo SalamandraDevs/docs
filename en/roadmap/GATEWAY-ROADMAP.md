@@ -1,6 +1,6 @@
 ---
 title: Gateway Service Roadmap
-lastUpdate: 2026-12-02
+lastUpdate: 2026-12-17
 lang: en
 category: planning
 status: active
@@ -58,8 +58,8 @@ from `@salamandradevs/core`.
   routes require an admin bearer token, which the gateway verifies as a JWKS client against
   auth's published key set using core's `AccessTokenVerifier`, holding no token signing keys
   of its own. (refs: [CORE-010](./CORE-ROADMAP.md#core-features),
-  `src/api/plugins/authentication.ts`, `src/api/plugins/authorization.ts`,
-  `src/runtime/tokens.ts`)
+  [CORE-015](./CORE-ROADMAP.md#core-features), `src/api/plugins/authorization.ts`,
+  `src/runtime/tokens.ts`, GATEWAY-017)
 - [implemented] GATEWAY-008 Backend-neutral storage and signing keys: `DatabaseProvider` and
   `DatabaseAdapter` connect and provision the registry, and `createKeysProvider` selects the
   signing-key provider named by `SIGNING_KEY_PROVIDER` (`openbao` or `jose`), each from
@@ -72,8 +72,8 @@ from `@salamandradevs/core`.
   first credential. The seed is idempotent at the registry, reusing one record across runs.
   (refs: `src/runtime/api-keys.ts`)
 - [implemented] GATEWAY-010 Cursor pagination plugin: request decode and response
-  `nextCursor` over the shared record cursor codec.
-  (refs: `src/api/plugins/record-cursor-codec.ts`)
+  `nextCursor` over core's record cursor codec.
+  (refs: [CORE-013](./CORE-ROADMAP.md#core-features), `src/api/plugins/index.ts`)
 - [implemented] GATEWAY-011 Health check: `GET /health`, outside the version segment,
   reports liveness and the readiness of Redis and the database (503 `degraded` when one is
   down) and backs the Dockerfile `HEALTHCHECK`. (refs: `src/api/routes/health/`,
@@ -108,3 +108,9 @@ from `@salamandradevs/core`.
   service's document. Canceled: each service keeps its own UI under its prefix, reached
   through the gateway, and declares the `apiKey` scheme on the operations the gateway
   forwards behind a key (BS-09). (refs: `docs/plans/261122-aggregated-api-docs-plan.md`)
+- [implemented] GATEWAY-017 Authorization hooks: the service's own `authorizationPlugin`
+  (`gateway-authorization`) decorates `requireDefaultTenant` over the API key grant, and
+  `requireAdminRole` and `requireDefaultTenantSession` over the session grant that core's
+  authentication plugin sets; who may do what is the service's decision, so the hooks are
+  not shared (formerly HTTP-004). (refs: `src/api/plugins/authorization.ts`,
+  [CORE-015](./CORE-ROADMAP.md#core-features), `docs/plans/261217-core-http-plan.md`)

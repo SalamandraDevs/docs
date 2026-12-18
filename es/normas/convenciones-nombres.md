@@ -1,6 +1,6 @@
 ---
 title: Convenciones de nombres
-lastUpdate: 2026-12-01
+lastUpdate: 2026-12-17
 lang: es
 category: arquitectura
 status: published
@@ -216,37 +216,56 @@ Formas establecidas (las palabras completas siguen siendo válidas bajo
   `IAccessTokenVerifier`, `AccessTokenVerifier` y `accessTokenClaimsSchema` para los
   tokens de acceso; `IApiKeyVerifier`, `ApiKeyVerifier` y `apiKeyPayloadSchema` para las API
   keys.
+- **Capa HTTP:** `http/`, exportada como `@salamandradevs/core/http` con Fastify como peer
+  opcional, contiene el lado HTTP de los temas propios de core. Cada plugin está envuelto
+  con `fastifyPlugin` y un nombre `core-*` fijo: `recordCursorCodecPlugin`
+  (`core-record-cursor-codec`), `executionContextPlugin` (`core-execution-context`) y
+  `authenticationPlugin` (`core-authentication`). `schema.ts` contiene
+  `paginationQuerySchema`, `createPageSchema` y `recordParamsSchema`; `types.ts` contiene
+  los tipos de opción y de cursor, `RecordParams` y las decoraciones que publican los
+  plugins (`authenticateRequest`, `bindExecutionContext`, `request.sessionGrant`,
+  `request.decodeCursor`, `reply.encodeCursor`). Nada más en core importa de `http/` ni de
+  Fastify.
 
 ### Librería HTTP (`@salamandradevs/http`)
 
 Transporte Fastify compartido: los plugins, los tipos de hook, los esquemas de transporte y
 el cliente saliente que `auth` y `gateway` registran y consumen.
 
+El código vive con el paquete o servicio dueño de su tema, no con el código que hace el
+trabajo HTTP:
+
+- `@salamandradevs/core/http` expone por HTTP los temas propios de core: los registros, el
+  contexto de ejecución y los tokens
+  ([Librería core](#librería-core-salamandradevscore)).
+- `@salamandradevs/http` contiene el comportamiento HTTP que comparten todos los servicios,
+  sea cual sea su tema: errores, cabeceras de seguridad, límites de tasa, niveles de
+  acceso, el cliente saliente y los tipos de hook. No contiene nada sobre registros,
+  sesiones ni tenants.
+- Cada servicio es dueño de su autorización en su propio `authorizationPlugin`, así que
+  `requireAdminRole` existe a propósito en ambos servicios.
+
+Capas:
+
 - **Capa de plugins:** `plugins/` contiene los plugins compartidos, cada uno envuelto con
   `fastifyPlugin` y un nombre `http-*` fijo: `errorsPlugin` (`http-errors`),
-  `recordCursorCodecPlugin` (`http-record-cursor-codec`), `securityPlugin`
-  (`http-security`), `rateLimitPlugin` (`http-rate-limit`), `accessPlugin` (`http-access`),
-  `authenticationPlugin` (`http-authentication`), `authorizationPlugin`
-  (`http-authorization`) y `executionContextPlugin` (`http-execution-context`); los tipos
-  de opción de plugin, de límite de tasa, de acceso y de cursor viven en
-  `plugins/types.ts`.
-- **Capa de esquemas:** `schemas/` contiene `problemDetailsSchema`, `problemResponses`,
-  `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`,
-  y `rateLimitPolicySchema`, con los tipos inferidos `ProblemDetails`, `RecordParams` y
-  `RateLimitPolicy`.
+  `securityPlugin` (`http-security`), `rateLimitPlugin` (`http-rate-limit`) y
+  `accessPlugin` (`http-access`); los tipos de opción de plugin, de límite de tasa y de
+  acceso viven en `plugins/types.ts`.
+- **Capa de esquemas:** `schemas/` contiene `problemDetailsSchema`, `problemResponses` y
+  `rateLimitPolicySchema`, con los tipos inferidos `ProblemDetails` y `RateLimitPolicy`.
 - **Capa de hooks:** `hooks/` contiene los tipos de arreglo de hooks `PreHandlerHooks` y
   `OnRequestHooks` que los compositores de servicio especializan.
 - **Capa de cliente:** `client/` contiene el `makeApiRequest` saliente y sus tipos
   `ApiResponse` y `ApiRequestOptions`.
 - **Decoraciones:** `src/types.ts` declara las decoraciones de Fastify que publican los
-  plugins (`authenticateRequest`, `requireAdminRole`, `requireDefaultTenantSession`,
-  `rateLimitHook`, `publicRateLimit`, `exemptRateLimit`, `bindExecutionContext`,
-  `request.sessionGrant`, `request.decodeCursor`, `reply.encodeCursor`) y la opción de
-  ruta `config.access`.
+  plugins (`rateLimitHook`, `publicRateLimit`, `exemptRateLimit`) y la opción de ruta
+  `config.access`.
 
-Los plugins de servicio que dependen de los compartidos listan los nombres `http-*` como
-dependencias de Fastify; por ejemplo `auth-authenticated-rate-limit` y
-`gateway-api-key` dependen de `http-rate-limit`.
+Los plugins de servicio que dependen de los compartidos o de los de core listan sus nombres
+`http-*` o `core-*` como dependencias de Fastify; por ejemplo
+`auth-authenticated-rate-limit` y `gateway-api-key` dependen de `http-rate-limit`, y
+`auth-authorization` depende de `core-authentication`.
 
 ### Nombres de dataset e índice
 

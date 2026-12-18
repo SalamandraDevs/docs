@@ -1,6 +1,6 @@
 ---
 title: HTTP Library Roadmap
-lastUpdate: 2026-12-01
+lastUpdate: 2026-12-17
 lang: en
 category: planning
 status: active
@@ -14,7 +14,10 @@ Feature status for `http/` (`@salamandradevs/http`). Paths in `refs` are relativ
 ## HTTP features
 
 Shared Fastify transport: the plugins, hook types, transport schemas, and outbound client
-that `auth` and `gateway` register and consume.
+that `auth` and `gateway` register and consume. HTTP-003 to HTTP-006 moved out: the
+authentication, execution-context, and cursor codec plugins to `@salamandradevs/core/http`
+(CORE-013 to CORE-015), and the authorization hooks to each service (AUTH-035,
+GATEWAY-017). (refs: `docs/plans/261217-core-http-plan.md`)
 
 - [implemented] HTTP-001 Errors plugin (`http-errors`): maps `CustomError` names to RFC 9457
   problem responses so every boundary reports a stable, documented body. (refs:
@@ -23,21 +26,9 @@ that `auth` and `gateway` register and consume.
 - [implemented] HTTP-002 Security plugin (`http-security`): secure transport defaults,
   security headers and CORS; rate limits moved to HTTP-011. (refs:
   `src/plugins/security.ts`, `docs/plans/261112-http-package-plan.md`)
-- [implemented] HTTP-003 Authentication plugin (`http-authentication`): verifies the bearer
-  token and decorates `authenticateRequest` and `request.sessionGrant`. (refs:
-  `src/plugins/authentication.ts`, `docs/plans/261112-http-package-plan.md`)
-- [implemented] HTTP-004 Authorization plugin (`http-authorization`): decorates
-  `requireAdminRole` and `requireDefaultTenantSession`. (refs:
-  `src/plugins/authorization.ts`, `docs/plans/261112-http-package-plan.md`)
-- [implemented] HTTP-005 Execution-context plugin (`http-execution-context`): binds the
-  per-request `ExecutionContext` to the async scope and decorates `bindExecutionContext`.
-  (refs: `src/plugins/execution-context.ts`, `docs/plans/261112-http-package-plan.md`)
-- [implemented] HTTP-006 Record cursor codec plugin (`http-record-cursor-codec`): decorates
-  `request.decodeCursor` and `reply.encodeCursor` for opaque pagination cursors. (refs:
-  `src/plugins/record-cursor-codec.ts`, `docs/plans/261112-http-package-plan.md`)
-- [implemented] HTTP-007 Transport schemas: `problemDetailsSchema`, `problemResponses`,
-  `paginationQuerySchema`, `createPageSchema`, `recordParamsSchema`, and
-  `rateLimitPolicySchema`, with their inferred types. (refs: `src/schemas/`,
+- [implemented] HTTP-007 Transport schemas: `problemDetailsSchema`, `problemResponses`, and
+  `rateLimitPolicySchema`, with their inferred types; the pagination and record-params
+  schemas moved to CORE-013. (refs: `src/schemas/`,
   `docs/plans/261112-http-package-plan.md`)
 - [implemented] HTTP-008 Hook-array types: `PreHandlerHooks` and `OnRequestHooks`, which the
   service composers specialize into their route chains. (refs: `src/hooks/`,

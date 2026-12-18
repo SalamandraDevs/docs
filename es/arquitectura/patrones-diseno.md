@@ -1,6 +1,6 @@
 ---
 title: Patrones de diseño
-lastUpdate: 2026-12-02
+lastUpdate: 2026-12-17
 lang: es
 category: arquitectura
 status: published
@@ -323,11 +323,7 @@ fastify.post<{ Body: TenantProvisionBody }>(
   '/',
   {
     config: { access: 'tenant' },
-    preHandler: [
-      ...adminProtectionHooks(fastify),
-      fastify.requireDefaultTenant,
-      fastify.requireDefaultTenantSession
-    ],
+    preHandler: [...adminProtectionHooks(fastify), fastify.requireDefaultTenant],
     schema: { /* ... */ }
   },
   provisionTenant
@@ -507,7 +503,7 @@ const executionCtx: IExecutionCtxProvider = new ExecutionCtxProvider(
   new AsyncLocalStorage<ExecutionContext>()
 );
 
-// http/src/plugins/execution-context.ts
+// core/src/http/execution-context.ts
 const executionContext: ExecutionContext = {
   authenticated: {
     actorId: request.sessionGrant.actorId,

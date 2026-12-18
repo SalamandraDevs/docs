@@ -1,6 +1,6 @@
 ---
 title: Auth Service Roadmap
-lastUpdate: 2026-12-02
+lastUpdate: 2026-12-17
 lang: en
 category: planning
 status: active
@@ -38,8 +38,10 @@ providers. Layers: `api/` (transport), `application/` (policy), `storage/` (pers
   `docs/plans/users-service-completion.md`)
 - [implemented] AUTH-008 Administrator password set: `POST /v1/password/set`.
   (refs: `src/application/passwords-service/`)
-- [implemented] AUTH-009 Cursor pagination plugin: request decode and response `nextCursor`.
-  (refs: `docs/plans/entity-cursor-plugin.md`, `src/api/plugins/record-cursor-codec.ts`)
+- [implemented] AUTH-009 Cursor pagination plugin: request decode and response `nextCursor`,
+  registered from core's record cursor codec.
+  (refs: `docs/plans/entity-cursor-plugin.md`, [CORE-013](./CORE-ROADMAP.md#core-features),
+  `src/api/plugins/index.ts`)
 - [implemented] AUTH-010 Health and OpenAPI: `GET /health` reports liveness and database
   readiness (503 `degraded` when the database is down) and backs the Dockerfile
   `HEALTHCHECK`; `GET /openapi.json`, UI at `/docs`. (refs: `src/api/routes/health/`,
@@ -184,3 +186,11 @@ providers. Layers: `api/` (transport), `application/` (policy), `storage/` (pers
   9700) and replaces the in-memory pending-state map, so any instance can finish a flow
   (GP-14). (refs: `src/application/oauth-service/`, `src/api/routes/v1/oauth/controller.ts`,
   `src/api/plugins/cookies.ts`, `src/application/config/schema.ts`, AUTH-003, AUTH-013)
+- [implemented] AUTH-035 Role authorization hooks: the service's own `authorizationPlugin`
+  (`auth-authorization`) decorates `requireAdminRole` and `requireUserManager` over the
+  session grant that core's authentication plugin sets; who may do what is the service's
+  decision, so the hooks are not shared (formerly HTTP-004). The tenant provisioning route
+  requires a default-tenant session through `requireSessionTenant` and
+  `requireDefaultTenant` together. (refs: `src/api/plugins/authorization.ts`,
+  `src/api/routes/v1/tenants/routes.ts`, [CORE-015](./CORE-ROADMAP.md#core-features),
+  `docs/plans/261217-core-http-plan.md`)
