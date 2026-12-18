@@ -169,6 +169,7 @@ Concepts translated consistently across the Spanish documents.
 | dead weight | peso muerto |
 | event stream | flujo de eventos |
 | house (rules / style) | de la casa |
+| quality gates  | validaciones de calidad |
 
 ## Feature status tags
 

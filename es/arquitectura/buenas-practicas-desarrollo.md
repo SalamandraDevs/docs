@@ -438,7 +438,7 @@ Relacionado: GP-05, GP-10.
 
 **Comprobación:** el manifiesto de despliegue fija una imagen por SHA o tag de versión.
 
-### GP-13 Las puertas de calidad se ejecutan en CI
+### GP-13 Validaciones de calidad en CI
 
 Formato, lint, comprobación de tipos y pruebas se ejecutan en CI en cada cambio y bloquean un
 release cuando fallan. Los hooks locales son una conveniencia, no la puerta: pueden saltarse
@@ -668,7 +668,7 @@ Relacionado: GP-10, GP-05.
 rechaza o se advierte en la configuración de producción; un adaptador apto para producción,
 como `JoseKeysProvider`, no lleva tal advertencia.
 
-### GP-24 Pruebas en las costuras de contrato
+### GP-24 Pruebas a través de contratos inyectados
 
 Las pruebas ejercitan el comportamiento a través de los mismos contratos que inyecta la raíz
 de composición, usando fakes en memoria para los servicios de respaldo en el nivel rápido y

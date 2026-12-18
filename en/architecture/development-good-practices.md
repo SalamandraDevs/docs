@@ -645,7 +645,7 @@ Related: GP-10, GP-05.
 warned about in production configuration; an adapter fit for production, such as
 `JoseKeysProvider`, carries no such warning.
 
-### GP-24 Tests at contract seams
+### GP-24 Testing through injected contracts
 
 Tests exercise behavior through the same contracts the composition root injects, using
 in-memory fakes for backing services in the fast tier and real backing services in an
